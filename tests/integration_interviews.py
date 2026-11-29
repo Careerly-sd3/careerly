@@ -1,12 +1,13 @@
 """Stage-three checks called only by the isolated disposable-server runner."""
 from datetime import timedelta, timezone
+import json
 from unittest.mock import patch
 from sqlalchemy import event, update
 from flask import g
 import mysql.connector
 import db
 import orm_db
-from models import JobApplication, Interview
+from models import AIAnalysis, JobApplication, Interview
 from services import interview_service as service
 import tracker_data
 
@@ -131,6 +132,16 @@ def run_checks(app, check, now):
                 finally:event.remove(engine,'connect',timeout_setup)
             locker.rollback(); cursor.close()
         check(read(identity)['notes'] is None,table+' lock contention safely blocks competing write')
+    # The earlier authentication stage seeded application 1 at the cutoff. Its
+    # interview has a lower ID than the cohort interview at the same time.
+    next_application = 1
+    questions = ["What did you learn from the synthetic project?", "How did you validate the result?"]
+    with app.app_context(), orm_db.operation_session() as session:
+        session.add(AIAnalysis(
+            application_id=next_application, analysis_type="interview_prep",
+            result_text=json.dumps({"questions": [{"question": question} for question in questions]}),
+            created_at=now,
+        ))
     # One non-locking snapshot must span application and interview reads.
     original=tracker_data._fetch_all
     inserted=[]
@@ -155,7 +166,12 @@ def run_checks(app, check, now):
               'Tracker filtering preserves unfiltered counts')
         standalone=tracker_data.load_interviews_page(1)
     check(set(page)=={'applications','total_applications','company_options','role_options','interviews',
-                     'has_more_interviews','practice_meta','status_counts'},'Tracker dictionary output contract remains unchanged')
+                     'has_more_interviews','practice_meta','status_counts','awaiting_results',
+                     'practice_questions','practice_application_id'}, 'Tracker dictionary matches production contract')
+    check([card['interview_id'] for card in page['awaiting_results']] == cohort[3:],
+          'Tracker lists exactly the past pending interviews in newest-first order with ID ties')
+    check(page['practice_application_id'] == next_application and page['practice_questions'] == questions,
+          'Tracker returns stored practice questions in order for the soonest upcoming interview')
     check(0<len(page['interviews'])<=2 and page['interviews'][0]['job_title'] in page['practice_meta'],
           'Tracker upcoming cards and practice context remain intact')
     check(set(standalone)=={'interviews'}, 'standalone Interviews page data contract remains unchanged')

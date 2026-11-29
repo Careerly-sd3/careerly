@@ -7,6 +7,9 @@ from orm_db import ORMDatabaseError
 from unittest.mock import MagicMock
 
 
+SYNTHETIC_PASSWORD = "Synthetic-test-only-42!"
+
+
 class AuthDatabaseFixture:
     def __init__(self):
         self.rows = {}

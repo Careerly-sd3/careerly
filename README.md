@@ -26,6 +26,52 @@ Careerly is a small Flask web app for a career-focused landing page / dashboard.
    ```
 5. Open http://127.0.0.1:5000
 
+## Automated tests
+
+From the repository root with the virtual environment activated:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python tests/offline_tests.py
+```
+
+Pytest collects the existing unittest suite by default and deselects the real
+MySQL tests. The standalone unittest command applies the same offline safeguards.
+Both use a synthetic Flask secret, disable dotenv loading and block Python
+socket connections and DNS lookups.
+
+### Disposable MySQL integration tests
+
+Install MySQL Server 8.0 or 8.4 (with `mysqld`), and OpenSSL with support for
+`req -addext`. The process needs permission to initialise a temporary data
+directory and listen on a free IPv4 loopback port. With both executables on PATH:
+
+```powershell
+$mysqld = (Get-Command mysqld).Source
+$openssl = (Get-Command openssl).Source
+python -m pytest -q tests --mysql --mysqld "$mysqld" --openssl "$openssl"
+```
+
+For executables outside PATH, assign their absolute paths to the two variables.
+For example, a default Git for Windows installation can supply OpenSSL with
+`$openssl = "C:/Program Files/Git/usr/bin/openssl.exe"`.
+The pytest command selects only MySQL tests and exits with an error if a prerequisite
+is missing or the instance cannot start. It starts a fresh server with verified
+TLS and a UUID read from its new data directory. Each test gets a fresh schema
+and a user with data access scoped to that schema. The harness verifies the
+server before creating or dropping a schema, then shuts it down at the end.
+The Flask client uses the application's normal CSRF validation. Authentication
+tests cover CSRF rejection on logout. Login and registration lack CSRF
+protection on the pre-existing application baseline, so their tests cover
+credentials and persistence only.
+
+The earlier standalone MySQL checks are available with the same tools:
+
+```powershell
+python tests/integration_mysql.py --run-disposable --mysqld "$mysqld" --openssl "$openssl"
+```
+
 ## Project structure
 
 - `app.py` — Flask application

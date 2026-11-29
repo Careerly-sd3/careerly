@@ -326,38 +326,53 @@ def test_invalid_match_scores_are_rejected_before_persistence(flask_app, workflo
         assert rows(flask_app, AIAnalysis) == {}
 
 
-class IgnoredProviderScore(AssertionError):
-    """The worker accepted the payload after dropping the invalid score."""
-
-
-@pytest.mark.xfail(strict=True, raises=IgnoredProviderScore,
-                   reason="SkillComparison ignores an extra match_score and saves a locally scored pair")
 @pytest.mark.parametrize("score", [-1, 101])
 def test_out_of_range_provider_score_is_refused_without_analysis_writes(
     flask_app, client, csrf_token, workflow, ai_executor, monkeypatch, score,
 ):
     identity = create_application(flask_app, workflow)
     add_skill(client, csrf_token, "Python")
+    initial = fake_interactions(monkeypatch, output=comparison().model_dump_json())
+    monkeypatch.setattr(ai_service, "interview_prep", Mock(return_value=question_set("Synthetic prep?")))
+    insights(client, identity)
+    ai_executor.run_next()
+    initial.assert_called_once()
+    assert b"Match score 60 percent" in insights(client, identity).data
+    original = rows(flask_app, AIAnalysis)
+    assert {row["analysis_type"] for row in original.values()} == {"cv_match", "missing_skills", "interview_prep"}
+
+    add_skill(client, csrf_token, "SQL")
     payload = comparison(has_sql=True).model_dump() | {"match_score": score}
     fake = fake_interactions(monkeypatch, output=json.dumps(payload))
-    monkeypatch.setattr(ai_service, "interview_prep", Mock(return_value=question_set("Synthetic prep?")))
-    original = rows(flask_app, AIAnalysis)
-
     insights(client, identity)
     ai_executor.run_next()
     fake.assert_called_once()
     page = insights(client, identity)
-    persisted = rows(flask_app, AIAnalysis)
-    scores = [row["match_score"] for row in persisted.values() if row["analysis_type"] == "cv_match"]
-    assert score not in scores
+    assert_message(page, f"Couldn't update the match score: {ai_service.BAD_RESPONSE}")
+    assert b"Match score 60 percent" in page.data
+    assert rows(flask_app, AIAnalysis) == original
     assert not ai_executor.tasks
-    kinds = {row["analysis_type"] for row in persisted.values()}
-    if scores == [100] and kinds == {"cv_match", "missing_skills", "interview_prep"}:
-        assert b"Match score 100 percent" in page.data
-        raise IgnoredProviderScore(f"Provider match_score {score} was ignored and an analysis pair was saved")
 
-    assert_message(page, ai_service.BAD_RESPONSE)
-    assert persisted == original
+
+@pytest.mark.parametrize("score", [0, 100])
+def test_provider_score_boundaries_are_accepted_and_match_score_is_calculated_locally(
+    flask_app, client, csrf_token, workflow, ai_executor, monkeypatch, score,
+):
+    identity = create_application(flask_app, workflow)
+    add_skill(client, csrf_token, "Python")
+    payload = comparison().model_dump() | {"match_score": score}
+    fake = fake_interactions(monkeypatch, output=json.dumps(payload))
+    monkeypatch.setattr(ai_service, "interview_prep", Mock(return_value=question_set("Synthetic prep?")))
+    insights(client, identity)
+    ai_executor.run_next()
+    fake.assert_called_once()
+    assert "match_score" not in fake.call_args.kwargs["response_format"]["schema"]["properties"]
+    saved = latest(flask_app, workflow, identity)
+    assert saved["cv_match"]["match_score"] == 60
+    assert saved["missing_skills"]["match_score"] is None
+    assert "match_score" not in saved["cv_match"]["result"]
+    assert b"Match score 60 percent" in insights(client, identity).data
+    assert not ai_executor.tasks
 
 
 def test_comparison_rolls_back_both_flushed_rows_when_the_write_fails(

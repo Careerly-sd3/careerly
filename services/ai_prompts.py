@@ -6,7 +6,7 @@ wrapped in tags and described as data, so instructions inside it are ignored.
 """
 from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 # ---------- output schemas ----------
@@ -42,6 +42,16 @@ class Requirement(BaseModel):
 class SkillComparison(BaseModel):
     requirements: list[Requirement]
     advice: list[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def validate_unsolicited_score(cls, value):
+        # Scoring is local. Check an extra score before Pydantic discards it.
+        if isinstance(value, dict) and "match_score" in value:
+            score = value["match_score"]
+            if type(score) not in (int, float) or not 0 <= score <= 100:
+                raise ValueError("A supplied match score must be a number from 0 to 100.")
+        return value
 
 
 class PrepQuestion(BaseModel):

@@ -139,7 +139,7 @@ callbacks explicitly. Teardown discards pending callbacks.
 | Prefill | `test_prefill_source_precedence_and_no_writes` covers pasted text, URL and PDF preview. `test_prefill_errors_are_visible_without_writes` covers missing or invalid input, unreadable input, malformed output and timeouts. |
 | Interview questions | `test_interview_questions_select_inputs_and_refresh` covers generation and advert-driven refresh. `test_interview_generation_failures_render_and_make_no_writes` checks user-visible errors and no saved results. `test_interview_prep_currently_allows_general_questions_without_an_ad_or_profile` documents the current fallback. |
 | Missing skills and CV match | `test_comparison_saves_gaps_and_score_and_refreshes_changed_skills` verifies manual inputs, gaps, advice and preservation after failed refresh. `test_no_requirements_is_persisted_without_a_score_or_retries` covers an empty comparison. `test_match_score_weights_required_skills_twice` covers weighted scores including 0 and 100. `test_invalid_match_scores_are_rejected_before_persistence` and `test_comparison_rolls_back_both_flushed_rows_when_the_write_fails` verify storage validation and atomicity. |
-| Out-of-range provider score | `test_out_of_range_provider_score_is_refused_without_analysis_writes` is a strict expected failure for -1 and 101. `SkillComparison` ignores the extra `match_score` field and the worker saves a pair with a locally calculated score. The invalid number is not stored, but the provider response is accepted and writes occur. |
+| Provider score validation | `test_out_of_range_provider_score_is_refused_without_analysis_writes` verifies rejection of -1 and 101 before any analysis writes and preservation of earlier results. `test_provider_score_boundaries_are_accepted_and_match_score_is_calculated_locally` verifies that an unsolicited 0 or 100 is accepted and the stored score still comes from the weighted calculation. The provider response schema does not request a score. |
 | CV and skill refresh | `test_cv_worker_refreshes_extracted_skills_and_preserves_normalised_manual_skills` verifies replacement and re-extraction of the same document after a manual addition. Manual rows survive and duplicate extracted skills are suppressed. The current app has no separate skills-only refresh endpoint. `test_cv_errors_render_without_changing_existing_profile` covers visible failures and unchanged persisted data. |
 | Worker and adapter | `test_worker_context_and_duplicate_suppression_are_scoped_by_key`, `test_worker_failure_cooldown_and_forced_retry` and `test_worker_submission_failure_does_not_leave_job_running` cover worker lifecycle. `test_adapter_parses_structured_fields_and_requests_a_timeout`, `test_adapter_refuses_empty_malformed_or_wrong_shape_comparison` and `test_adapter_translates_sdk_errors_without_exposing_request_details` cover parsing and safe error handling. |
 
@@ -153,8 +153,8 @@ every result must contain both technical and behavioural questions.
 company, interview notes and missing-skill gaps even though the prompt uses
 them. Changing an omitted input alone can leave saved questions stale.
 
-**CAR-75 remains open.** CAR-139 free-text search is unresolved, the provider-score
-rejection requirement still fails, and the suite has yet to pass on merged main.
+**CAR-75 remains open.** CAR-139 free-text search is unresolved and the suite
+has yet to pass on merged main.
 
 ## Project structure
 

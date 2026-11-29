@@ -72,6 +72,37 @@ The earlier standalone MySQL checks are available with the same tools:
 python tests/integration_mysql.py --run-disposable --mysqld "$mysqld" --openssl "$openssl"
 ```
 
+### CAR-139 Tracker test coverage
+
+CAR-139 remains open. Free-text search is required and is absent from the current Tracker.
+The disposition of the earlier deadline sort and follow-up requirements also needs confirmation.
+
+| Requirement | Coverage on the current branch |
+| --- | --- |
+| Application CRUD and validation | [MySQL route tests](tests/test_tracker_mysql.py) verify add, view, edit and delete, a Saved opportunity with no applied date, and retained inputs and unchanged application and company rows after required-field errors. |
+| Interview CRUD and sibling isolation | [MySQL route tests](tests/test_tracker_mysql.py) create two interviews on one application and compare the full sibling row after edit and delete. The [legacy runner](tests/integration_interviews.py) also checks interview CRUD. |
+| Related-record deletion | [MySQL route test](tests/test_tracker_mysql.py) verifies the database cascades to interviews and synthetic AI analyses. The unrelated application and its children survive, along with both companies. |
+| Tracker filters and search | [MySQL route test](tests/test_tracker_mysql.py) verifies exact results and retained selections for status and combined company, role and star filters. Free-text search has no current route, service or UI to exercise. |
+| Deadline warnings | [CAR-68 tests](tests/test_deadline_warnings.py) exercise the real warning and Dublin date calculations for overdue, today, tomorrow, 2, 3, 7 and 8 days, and missing dates. The route tests use synthetic persistence to check rendering and Offer, Rejected and Withdrawn exclusions. The [legacy MySQL runner](tests/integration_mysql.py) checks persisted date validation and a rendered Dublin-local warning. |
+| Deadline sorting | Removed in `e1f5927`. The current table uses application ID order. Deadline ties, missing dates last and retained filters during deadline sorting have no current behavior to verify. |
+| Dashboard | [MySQL route test](tests/test_tracker_mysql.py) uses a fixed clock and verifies zero applications, owner-scoped totals and rates, chart data and upcoming interviews through the rendered template context. |
+| Follow-up scheduling | Removed in `e1f5927`. The Dublin today-to-day-seven window, status exclusions, ordering and application links have no current scheduling behavior to verify. |
+
+CAR-68 added sorting in `4d69ed8` (merged in `e59a7fd`). CAR-69 added follow-up
+scheduling and migration 002 in `97c103b` (merged in `65ccf8f`). Both features
+were still present in `12f6df8`. The message and diff for `e1f5927`, merged
+in `ee28d60`, explicitly remove both features and update their tests. The
+repository establishes deliberate implementation changes. Whether those
+changes supersede CAR-139's acceptance criteria remains open.
+
+[Migration 002](database/migrations/002_application_follow_up_date.sql) and the
+[ORM](models.py) still define `JobApplication.follow_up_date` as nullable
+`DATE`. The [star service](services/application_service.py) now writes a date
+for starred and NULL for unstarred. Tracker interprets any non-NULL value as
+starred, including a legacy follow-up date if one is present. The versioned
+schema and ORM also agree on the child cascades and company restriction in
+[migration 001](database/migrations/001_initial_schema.sql).
+
 ## Project structure
 
 - `app.py` — Flask application

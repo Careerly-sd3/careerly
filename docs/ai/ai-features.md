@@ -47,8 +47,10 @@ Uploaded files are never stored.
 These calls ask Gemini for repeatable answers (temperature 0, fixed seed), so the same inputs give the same score.
 Skills on the user's list count even when the CV text doesn't mention them.
 
-**Out-of-date results.** Each result stores a fingerprint (hash) of its inputs. When the CV, skills, job
-advert or interview type change, the fingerprint no longer matches and the result is redone in the background.
+**Out-of-date results.** Each result stores a fingerprint of its inputs. For interview
+prep, it covers the prompt's job title, company, advert, interview type and notes,
+CV, skills and missing-skill gaps. Tracker and AI Insights queue an update when
+their saved questions are stale and keep the existing questions if the update fails.
 
 **History.** Every analysis is a new row; old rows are kept. A new CV replaces only CV-found skills;
 skills the user added stay.
@@ -62,7 +64,7 @@ skills the user added stay.
 | `POST /profile/skills`, `POST /profile/skills/<id>/delete` | Add or remove a skill |
 | `POST /applications/prefill` | Fill from ad (shows the filled Add application form) |
 | `GET /applications/<id>/analysis` | AI insights page; starts a background refresh when needed |
-| `GET /tracker` | Starts a background refresh for the next interview's questions when they are missing |
+| `GET /tracker` | Starts a background refresh for the next interview's questions when they are missing or stale |
 
 Entry points: **Profile** in the menu under the user's name, **AI insights** on each tracker row,
 **Prepare** on each interview.
@@ -103,5 +105,6 @@ Entry points: **Profile** in the menu under the user's name, **AI insights** on 
 
 ## Testing
 
-There are no automated tests for the AI features in the repository. Every feature was checked against the
-live API with `gemini-3.5-flash-lite`, using a synthetic CV and adverts, and in a browser.
+The [CAR-141 coverage matrix](../../README.md#car-141-ai-workflow-coverage)
+lists automated tests that use synthetic provider responses. Earlier manual
+checks used the live API with `gemini-3.5-flash-lite`, a synthetic CV and adverts.

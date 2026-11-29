@@ -1,8 +1,9 @@
 """CAR-141 routes, services and persistence with isolated MySQL and synthetic AI."""
 from datetime import datetime
-from html import unescape
+from html import escape, unescape
 from io import BytesIO
 import json
+import re
 import socket
 from unittest.mock import Mock
 
@@ -199,6 +200,156 @@ def test_interview_questions_select_inputs_and_refresh(flask_app, client, csrf_t
     persisted = rows(flask_app, AIAnalysis)
     assert len(persisted) == 2 and all(persisted[key] == row for key, row in original.items())
     assert not ai_executor.tasks
+
+
+@pytest.mark.parametrize(("field", "changed_value"), [
+    ("job_title", "Synthetic cloud engineer"),
+    ("company", "Revised synthetic company"),
+    ("job_ad_text", "Revised synthetic advert"),
+    ("interview_type", "phone"),
+    ("interview_notes", "Bring a revised synthetic example."),
+    ("cv_text", "Synthetic CV"),
+    ("skills", ["Python"]),
+    ("missing_skills", ["Rust", "SQL"]),
+])
+def test_tracker_regenerates_only_when_a_prep_input_changes(
+    flask_app, client, csrf_token, workflow, ai_executor, monkeypatch, field, changed_value,
+):
+    monkeypatch.setattr("tracker_data._now_utc", lambda: NOW)
+    identity = create_application(flask_app, workflow)
+    with flask_app.app_context():
+        interview = interview_service.create_interview(
+            workflow.user_id, identity, scheduled_at=NOW, interview_type="technical",
+            notes="Bring a synthetic example.",
+        )
+    generate = Mock(side_effect=[question_set("Original question?"), question_set("Refreshed question?")])
+    monkeypatch.setattr(ai_service, "interview_prep", generate)
+
+    assert client.get("/tracker").status_code == 200
+    ai_executor.run_next()
+    original_inputs = generate.call_args.kwargs
+    original_rows = rows(flask_app, AIAnalysis)
+    page = client.get("/tracker")
+    assert page.status_code == 200 and b"Original question?" in page.data
+    assert not ai_executor.tasks
+
+    def save_missing_skills(names):
+        with flask_app.app_context():
+            ai_analysis_service.save_analyses(workflow.user_id, identity, [
+                dict(analysis_type="missing_skills", result={"missing": [{"skill": name} for name in names]}),
+            ], now=NOW)
+
+    if field in ("job_title", "company", "job_ad_text"):
+        path = f"/applications/{identity}/edit"
+        form = FORM | {"job_title": TITLE, "company": "Synthetic company", "job_ad_text": POSTED_AD,
+                       field: changed_value, "csrf_token": csrf_token(path)}
+        assert client.post(path, data=form).status_code == 302
+    elif field in ("interview_type", "interview_notes"):
+        path = f"/interviews/{interview['interview_id']}/edit"
+        form = {"date": "2026-07-10", "time": "11:00", "interview_type": "technical",
+                "notes": "Bring a synthetic example.", "csrf_token": csrf_token(path)}
+        form["notes" if field == "interview_notes" else field] = changed_value
+        assert client.post(path, data=form).status_code == 302
+    elif field == "cv_text":
+        with flask_app.app_context():
+            profile_service.replace_cv(workflow.user_id, changed_value, [])
+    elif field == "skills":
+        add_skill(client, csrf_token, changed_value[0])
+    else:
+        save_missing_skills(changed_value[::-1])
+
+    for _ in range(2):
+        page = client.get("/tracker")
+        assert page.status_code == 200 and b"Original question?" in page.data
+    assert len(ai_executor.tasks) == 1
+    ai_executor.run_next()
+    assert generate.call_count == 2
+    assert generate.call_args.kwargs == original_inputs | {field: changed_value}
+
+    if field == "missing_skills":
+        save_missing_skills(changed_value)  # The same gaps in a different order.
+    page = client.get("/tracker")
+    assert page.status_code == 200 and b"Refreshed question?" in page.data
+    assert b"Original question?" not in page.data
+    assert not ai_executor.tasks
+    saved = rows(flask_app, AIAnalysis)
+    assert {key: saved[key] for key in original_rows} == original_rows
+    assert len([row for row in saved.values() if row["analysis_type"] == "interview_prep"]) == 2
+
+
+def test_legacy_prep_fingerprint_refreshes_once_and_stores_only_a_digest(
+    flask_app, client, workflow, ai_executor, monkeypatch,
+):
+    monkeypatch.setattr("tracker_data._now_utc", lambda: NOW)
+    identity = create_application(flask_app, workflow)
+    cv_text = "Synthetic private CV for fingerprint review"
+    with flask_app.app_context():
+        interview_service.create_interview(workflow.user_id, identity, scheduled_at=NOW, interview_type="technical")
+        profile_service.replace_cv(workflow.user_id, cv_text, [])
+        old_hash = ai_analysis_service.input_fingerprint(POSTED_AD, cv_text, [], "technical")
+        saved = question_set("Previously cached question?").model_dump() | {"fingerprint": old_hash}
+        ai_analysis_service.save_analyses(workflow.user_id, identity, [
+            dict(analysis_type="interview_prep", result=saved),
+        ], now=NOW)
+
+    new_question = "<img src=x onerror=window.prepInjected=1> Refreshed question?"
+    generate = Mock(return_value=question_set(new_question))
+    monkeypatch.setattr(ai_service, "interview_prep", generate)
+    for _ in range(2):
+        response = client.get("/tracker")
+        assert response.status_code == 200 and b"Previously cached question?" in response.data
+    assert len(ai_executor.tasks) == 1
+    ai_executor.run_next()
+
+    result = latest(flask_app, workflow, identity)["interview_prep"]["result"]
+    assert re.fullmatch(r"[0-9a-f]{16}", result["fingerprint"])
+    assert result["fingerprint"] != old_hash
+    assert cv_text not in json.dumps(result) and POSTED_AD not in json.dumps(result)
+    for _ in range(2):
+        response = client.get("/tracker")
+        assert response.status_code == 200
+        assert escape(new_question).encode() in response.data
+        assert new_question.encode() not in response.data
+        assert b"Previously cached question?" not in response.data
+    generate.assert_called_once()
+    assert not ai_executor.tasks
+
+
+def test_failed_prep_refresh_keeps_previous_questions_and_displays_the_error(
+    flask_app, client, csrf_token, workflow, ai_executor, monkeypatch,
+):
+    monkeypatch.setattr("tracker_data._now_utc", lambda: NOW)
+    identity = create_application(flask_app, workflow)
+    with flask_app.app_context():
+        interview = interview_service.create_interview(
+            workflow.user_id, identity, scheduled_at=NOW, interview_type="technical",
+        )
+    error = "<img src=x onerror=window.prepInjected=1> Synthetic provider unavailable"
+    generate = Mock(side_effect=[question_set("Previously saved question?"), ai_service.AIServiceError(error)])
+    monkeypatch.setattr(ai_service, "interview_prep", generate)
+    insights(client, identity)
+    ai_executor.run_next()
+    original = rows(flask_app, AIAnalysis)
+
+    path = f"/interviews/{interview['interview_id']}/notes"
+    response = client.post(path, data={"notes": "Synthetic new notes", "csrf_token": csrf_token("/tracker")})
+    assert response.status_code == 200
+    assert b"Previously saved question?" in client.get("/tracker").data
+    assert b"Previously saved question?" in insights(client, identity).data
+    assert len(ai_executor.tasks) == 1
+    ai_executor.run_next()
+
+    tracker = client.get("/tracker")
+    assert tracker.status_code == 200
+    assert_message(tracker, f"Couldn't prepare practice questions: {error}")
+    page = insights(client, identity)
+    assert_message(page, f"Couldn't update the questions: {error}")
+    for response in (tracker, page):
+        assert escape(error).encode() in response.data
+        assert error.encode() not in response.data
+    assert b"Previously saved question?" in tracker.data and b"Previously saved question?" in page.data
+    assert rows(flask_app, AIAnalysis) == original
+    assert generate.call_count == 2 and not ai_executor.tasks
 
 
 def test_interview_prep_currently_allows_general_questions_without_an_ad_or_profile(

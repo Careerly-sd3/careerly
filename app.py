@@ -174,16 +174,25 @@ def tracker():
                 "practice_questions": [], "practice_application_id": None, "awaiting_results": [],
                 "status_counts": {}, "total_applications": 0}
         status_code = 503
-    # Practice questions for the next interview are made in the background when missing.
+    practice_job = None
     practice_application_id = page.get("practice_application_id")
-    practice_job = ai_features.keep_up_to_date(
-        current_user_id(), practice_application_id,
-        needed=not page.get("practice_questions"), include_fit=False) if practice_application_id else None
+    ai_configured = ai_service.is_configured()
+    if practice_application_id and ai_configured:
+        try:
+            user_id = current_user_id()
+            needs_practice = (not page.get("practice_questions") or
+                              ai_features.insights(user_id, practice_application_id)["prep_needed"])
+            if needs_practice:
+                practice_job = ai_features.keep_up_to_date(
+                    user_id, practice_application_id, needed=True, include_fit=False)
+        except (DatabaseError, application_service.ApplicationNotFound):
+            # The Tracker can still show its loaded data if the practice check fails.
+            pass
     return render_template(
         "tracker.html",
         **page,
         practice_job=practice_job,
-        ai_configured=ai_service.is_configured(),
+        ai_configured=ai_configured,
         status=status,
         company=company,
         role=role,

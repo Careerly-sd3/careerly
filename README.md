@@ -103,6 +103,29 @@ starred, including a legacy follow-up date if one is present. The versioned
 schema and ORM also agree on the child cascades and company restriction in
 [migration 001](database/migrations/001_initial_schema.sql).
 
+### CAR-140 data isolation coverage
+
+[Disposable MySQL isolation tests](tests/test_data_isolation_mysql.py) use two
+signed-in users, distinctive synthetic private values, and valid CSRF tokens
+for POST requests. Refused requests are checked against persisted snapshots
+and the status, content type and body of responses for missing records.
+
+| Area | Coverage on the current branch |
+| --- | --- |
+| Applications | Edit and delete pages, updates, deletion, notes, status, starring, and interview creation reject foreign application IDs. Tracker details are verified through the owner-scoped list. |
+| Interviews | Edit and delete pages, updates, deletion, notes, and result submission reject foreign interview IDs. |
+| Tracker, Interviews and Dashboard | Each user's rendered pages include their own records and exclude the other user's private values. [CAR-139](#car-139-tracker-test-coverage) also checks filter results and Dashboard aggregates. |
+| Stored analysis | Owners can read stored results through the application-scoped analysis page. Foreign application IDs receive the missing-record response and leave the database unchanged. |
+| Profile, CV and skills | Profile reads, manual skill adds, and CV replacement use the signed-in account even when a request supplies another user's ID. Deleting another user's skill returns 404. CV upload runs the real persistence path with a synthetic extraction result and an inline job. |
+| Application prefill | A synthetic extraction result fills the form from the submitted advert despite a supplied foreign application ID. Persisted rows remain unchanged. |
+
+A CV endpoint addressed by user ID, CV deletion, and direct analysis
+read, write or delete by analysis-row ID are inapplicable to the current
+route set. The implemented CV worker and automatic analysis generation and
+refresh still need workflow tests. The isolation tests block real provider
+initialisation and background job scheduling. The CV case runs its job
+callback inline with a synthetic provider result.
+
 ## Project structure
 
 - `app.py` — Flask application

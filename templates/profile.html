@@ -79,7 +79,7 @@ Context: profile {cv_text, skills}, ai_configured, errors, skill_form (the skill
             {% for skill in profile.skills %}
             <li class="ai-skill">
                 <span>{{ skill.skill_name }}</span>
-                <span class="ai-skill-source" title="{{ 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' }}">{{ 'CV' if skill.source == 'ai_extracted' else 'You' }}</span>
+                <span class="ai-skill-source"><span aria-hidden="true" title="{{ 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' }}">{{ 'CV' if skill.source == 'ai_extracted' else 'You' }}</span><span class="visually-hidden">{{ 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' }}</span></span>
                 <form method="post" action="{{ url_for('ai.delete_skill', skill_id=skill.user_skill_id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="ai-skill-remove" aria-label="Remove {{ skill.skill_name }}" title="Remove"><i class="bi bi-x" aria-hidden="true"></i></button>

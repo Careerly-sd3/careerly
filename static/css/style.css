@@ -223,3 +223,62 @@ body { background-color: #0a0f1a; }
    different class (e.g. .faded) rather than changing this rule. */
 .opacity-50 { opacity: 1 !important; }
 .opacity-75 { opacity: 1 !important; }
+
+/* ==========================================================================
+   CAR-167 Task 2 — Focus ring and skip link
+   One two-tone ring that shows on both the dark page and white cards.
+   ========================================================================== */
+
+:root {
+    --focus-ring-inner: #0a0f1a;
+    --focus-ring-outer: #ffffff;
+}
+
+/* The global focus ring. Two tones so it's visible on any background. */
+:focus-visible {
+    outline: 3px solid var(--focus-ring-outer);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--focus-ring-inner);
+}
+
+/* Buttons and inputs that have the framework's own ring — match the two-tone look. */
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.status-select select:focus-visible,
+.interview-notes-toggle:focus-visible,
+.star-toggle:focus-visible {
+    outline: 3px solid var(--focus-ring-outer);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--focus-ring-inner);
+}
+
+/* Skip link: hidden until focused, then jumps to <main>. */
+.skip-link {
+    position: absolute;
+    top: -100px;
+    left: 0;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    background: var(--focus-ring-outer);
+    color: #0a0f1a;
+    text-decoration: none;
+    border-radius: 0 0 0.5rem 0;
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 0;
+    outline: 3px solid var(--focus-ring-inner);
+    outline-offset: -3px;
+}
+
+/* Keep the sticky header from hiding focused elements. */
+html {
+    scroll-padding-top: 15rem;
+}
+
+/* <main> is focusable for the skip link and the popup-dismiss script; no visible outline needed. */
+main:focus {
+    outline: none;
+}

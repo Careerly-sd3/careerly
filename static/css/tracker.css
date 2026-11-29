@@ -378,7 +378,7 @@ main > .tracker {
 .interview-notes-toggle::marker { content: ""; }
 .interview-notes-toggle::-webkit-details-marker { display: none; }
 .interview-notes-toggle:hover { background-color: #e2e8f0; color: #172033; }
-.interview-notes-toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+/* Focus ring comes from the global rule in style.css. */
 /* Both labels share a grid slot, so changing the label cannot resize a column. */
 .notes-toggle-label { display: inline-grid; }
 .notes-toggle-label > span { grid-area: 1 / 1; }
@@ -423,8 +423,7 @@ main > .tracker {
 .interview-notes-editor .notes-edit { color: #48505b; background-color: #f0f2f4; }
 .interview-notes-editor .notes-cancel:hover,
 .interview-notes-editor .notes-edit:hover { background-color: #e1e5e9; }
-.interview-notes-editor button:focus-visible,
-.interview-notes-editor textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+/* Focus ring comes from the global rule in style.css. */
 .interview-notes-editor .notes-status { margin: 0; overflow-wrap: anywhere; }
 .interview-notes-editor .notes-status:not(:empty) { padding-block-start: 0.75rem; }
 .interview-notes-editor .notes-status[data-state="error"] { color: #9f1239; }

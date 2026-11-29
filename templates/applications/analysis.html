@@ -20,7 +20,7 @@ and the page reloads itself until they are ready. AI text is auto-escaped.
 {% macro check(ok, label, fix_url=None, fix_label=None) -%}
 <li class="ai-check {{ 'is-ok' if ok else 'is-missing' }}">
     <i class="bi {{ 'bi-check-circle-fill' if ok else 'bi-exclamation-circle' }}" aria-hidden="true"></i>
-    <span>{{ label }}</span>
+    <span><span class="visually-hidden">{{ 'Ready: ' if ok else 'Missing: ' }}</span>{{ label }}</span>
     {% if not ok and fix_url %}<a href="{{ fix_url }}">{{ fix_label }}</a>{% endif %}
 </li>
 {%- endmacro %}

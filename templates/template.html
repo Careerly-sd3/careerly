@@ -18,7 +18,7 @@
 
 <body class="d-flex flex-column m-auto gap-12 px-5">
     <header class="sticky-top">
-        <nav class="navbar gap-3 bg-transparent">
+        <nav class="navbar gap-3 bg-transparent" aria-label="Main">
             <a class="navbar-brand fst-italic fs-lg" href="{{ url_for('index') }}">Careerly</a>
 
             {% set nav_items = [
@@ -34,40 +34,40 @@
                 {% for endpoint, label, icon in nav_items %}
                 <a class="{{ 'btn-solid' if active_endpoint == endpoint else 'btn-outline' }} theme-inverse"
                     href="{{ url_for(endpoint) }}"{% if active_endpoint == endpoint %} aria-current="page"{% endif %}>
-                    <i class="bi {{ icon }}"></i>
+                    <i class="bi {{ icon }}" aria-hidden="true"></i>
                     <span class="nav-option-text anim">&nbsp;{{ label }}</span>
                 </a>
                 {% endfor %}
             </div>
 
             {% if current_user.is_authenticated %}
-            <button class="btn-solid btn-styled theme-inverse" data-bs-toggle="menu">
-                <i class="bi bi-person-fill"></i>
+            <button class="btn-solid btn-styled theme-inverse" data-bs-toggle="menu" aria-label="Account menu for {{ current_user.name }}">
+                <i class="bi bi-person-fill" aria-hidden="true"></i>
                 <span>{{ current_user.name }}</span>
             </button>
             <div class="menu" data-bs-theme="light">
                 <a class="menu-item" href="{{ url_for('ai.profile') }}">
-                    <i class="bi bi-person-badge menu-item-icon"></i>
+                    <i class="bi bi-person-badge menu-item-icon" aria-hidden="true"></i>
                     Profile
                 </a>
                 <a class="menu-item" href="{{ url_for('dashboard') }}">
-                    <i class="bi bi-speedometer2 menu-item-icon"></i>
+                    <i class="bi bi-speedometer2 menu-item-icon" aria-hidden="true"></i>
                     Dashboard
                 </a>
                 <hr class="menu-divider">
                 <form id="logout-form" method="post" action="{{ url_for('logout') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="menu-item theme-danger">
-                        <i class="bi bi-box-arrow-left menu-item-icon"></i>
+                        <i class="bi bi-box-arrow-left menu-item-icon" aria-hidden="true"></i>
                         Logout
                     </button>
                 </form>
             </div>
             {% else %}
-            <ul class="nav nav-underline">
+            <div class="nav nav-underline">
                 <a class="nav-link fg-white bg-transparent anim" href="{{ url_for('login') }}">Login</a>
                 <a class="nav-link fg-white bg-transparent anim" href="{{ url_for('register') }}">Register</a>
-            </ul>
+            </div>
             {% endif %}
         </nav>
     </header>
@@ -75,12 +75,12 @@
     <main class="d-flex flex-column flex-grow-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-        <div class="alert theme-{{ category }}">{{ message }}</div>
+        <div class="alert theme-{{ category }}" role="{{ 'alert' if category in ('danger', 'error', 'warning') else 'status' }}">{{ message }}</div>
         {% endfor %}
         {% endwith %}
 
         {% if g.auth_database_unavailable|default(false) %}
-        <div class="alert theme-danger">
+        <div class="alert theme-danger" role="status">
             Account service is temporarily unavailable. Your session has been preserved.
         </div>
         {% endif %}
@@ -90,32 +90,32 @@
     <footer class="d-flex flex-column gap-12 mb-5 text-center">
         <hr class="border-white" />
         <div id="socials" class="d-flex m-auto gap-5">
-            <a class="bi bi-github anim" target="_blank" href="https://github.com/Cmer4TM/careerly"></a>
-            <a class="bi bi-trello anim" target="_blank" href="https://careerlyup.atlassian.net"></a>
+            <a class="bi bi-github anim" target="_blank" rel="noopener noreferrer" href="https://github.com/Careerly-sd3/careerly" aria-label="Careerly on GitHub (opens in a new tab)"></a>
+            <a class="bi bi-trello anim" target="_blank" rel="noopener noreferrer" href="https://careerlyup.atlassian.net" aria-label="Careerly project board on Jira (opens in a new tab)"></a>
         </div>
         <div class="d-flex flex-column sm:flex-row justify-content-center gap-5 md:gap-12">
             <i class="bi bi-linkedin">
-                <a href="https://www.linkedin.com/in/danyil-sytnyk-b30476294" target="_blank">
+                <a href="https://www.linkedin.com/in/danyil-sytnyk-b30476294" target="_blank" rel="noopener noreferrer" aria-label="Danyil Sytnyk on LinkedIn (opens in a new tab)">
                     Danyil Sytnyk
                 </a>
             </i>
             <i class="bi bi-linkedin">
-                <a href="https://www.linkedin.com/in/alina-sudakevych" target="_blank">
+                <a href="https://www.linkedin.com/in/alina-sudakevych" target="_blank" rel="noopener noreferrer" aria-label="Alina Sudakevych on LinkedIn (opens in a new tab)">
                     Alina Sudakevych
                 </a>
             </i>
             <i class="bi bi-linkedin">
-                <a href="https://www.linkedin.com/in/lokugamage" target="_blank">
+                <a href="https://www.linkedin.com/in/lokugamage" target="_blank" rel="noopener noreferrer" aria-label="Vinuth Lokugamage on LinkedIn (opens in a new tab)">
                     Vinuth Lokugamage
                 </a>
             </i>
             <i class="bi bi-linkedin">
-                <a href="https://www.linkedin.com/in/cynthia-vrubel-6bb540295" target="_blank">
+                <a href="https://www.linkedin.com/in/cynthia-vrubel-6bb540295" target="_blank" rel="noopener noreferrer" aria-label="Cynthia Vrubel on LinkedIn (opens in a new tab)">
                     Cynthia Vrubel
                 </a>
             </i>
         </div>
-        <h6>Copyright &copy; 2026 | Careerly | All Rights Reserved</h6>
+        <p class="h6">Copyright &copy; 2026 | Careerly | All Rights Reserved</p>
     </footer>
 </body>
 

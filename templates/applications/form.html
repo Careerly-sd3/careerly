@@ -82,17 +82,18 @@ Save stays disabled until a trusted action URL and token are supplied.
             {% if token %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endif %}
             <div class="auth-field">
                 <label for="prefill-url">Job ad link</label>
-                <input id="prefill-url" name="prefill_url" type="url" maxlength="500" placeholder="https://" value="{{ prefill.get('prefill_url', '') }}">
-                <p class="fs-sm m-0">Public pages only. LinkedIn and paywalled sites need a login, so use one of the options below for those.</p>
+                <input id="prefill-url" name="prefill_url" type="url" maxlength="500" placeholder="https://" value="{{ prefill.get('prefill_url', '') }}" aria-describedby="prefill-url-help">
+                <p id="prefill-url-help" class="fs-sm m-0">Public pages only. LinkedIn and paywalled sites need a login, so use one of the options below for those.</p>
             </div>
             <div class="auth-field">
                 <label for="prefill-text">Or paste the job description</label>
-                <textarea id="prefill-text" name="prefill_text" rows="4">{{ prefill.get('prefill_text', '') }}</textarea>
+                <textarea id="prefill-text" name="prefill_text" rows="4" aria-describedby="prefill-text-help">{{ prefill.get('prefill_text', '') }}</textarea>
+                <p id="prefill-text-help" class="fs-sm m-0 visually-hidden">Paste the job advert text here.</p>
             </div>
             <div class="auth-field">
                 <label for="prefill-file">Or upload the job page</label>
-                <input id="prefill-file" name="prefill_file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp">
-                <p class="fs-sm m-0">Save the page as a PDF (Ctrl+P or Cmd+P, then Save as PDF) or take a screenshot. Up to 5 MB.</p>
+                <input id="prefill-file" name="prefill_file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-describedby="prefill-file-help">
+                <p id="prefill-file-help" class="fs-sm m-0">Save the page as a PDF (Ctrl+P or Cmd+P, then Save as PDF) or take a screenshot. Up to 5 MB.</p>
             </div>
             <button type="submit" class="btn-outline theme-inverse align-self-start"{% if not token or ai_configured is defined and not ai_configured %} disabled{% endif %}>
                 <i class="bi bi-stars" aria-hidden="true"></i> Fill from ad

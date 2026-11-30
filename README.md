@@ -74,8 +74,9 @@ python tests/integration_mysql.py --run-disposable --mysqld "$mysqld" --openssl 
 
 ### CAR-139 Tracker test coverage
 
-CAR-139 remains open. Free-text search is required and is absent from the current Tracker.
-The disposition of the earlier deadline sort and follow-up requirements also needs confirmation.
+CAR-139 remains open. The company and role filters are tested. Tracker has no
+separate free-text search, and whether CAR-139 requires it remains unresolved.
+The earlier deadline sort and follow-up requirements also need confirmation.
 
 | Requirement | Coverage on the current branch |
 | --- | --- |
@@ -121,10 +122,11 @@ and the status, content type and body of responses for missing records.
 
 A CV endpoint addressed by user ID, CV deletion, and direct analysis
 read, write or delete by analysis-row ID are inapplicable to the current
-route set. The implemented CV worker and automatic analysis generation and
-refresh still need workflow tests. The isolation tests block real provider
-initialisation and background job scheduling. The CV case runs its job
-callback inline with a synthetic provider result.
+route set. The isolation tests block real provider initialisation and
+background scheduling, and the CV case runs its callback inline. The CAR-141
+workflow tests below cover CV workers and AI generation and refresh with
+synthetic providers and a controlled executor. They do not exercise live
+Gemini responses or real worker-thread scheduling.
 
 ### CAR-141 AI workflow coverage
 

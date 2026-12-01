@@ -306,6 +306,7 @@ def main():
                             c.execute('SET SESSION innodb_lock_wait_timeout=1')
                             c.close()
                         event.listen(engine, 'connect', timeout_setup)
+                        engine.dispose()  # Pooled connections predate the listener; force a fresh one.
                         try:
                             try:
                                 service.update_notes(1, 1, 'blocked')
@@ -315,6 +316,7 @@ def main():
                                 raise AssertionError('Lock was not respected')
                         finally:
                             event.remove(engine, 'connect', timeout_setup)
+                            engine.dispose()  # Never return the short lock-timeout session to the pool.
                     locker.rollback()
                     lock_cursor.close()
                 check(row(1)['notes'] == 'new notes', 'FOR UPDATE contention refuses competing write safely')
@@ -326,6 +328,7 @@ def main():
                     engine = orm_db.get_engine()
                 def record_connection(connection, record):
                     connection_ids.append(connection.connection_id)
+                engine.dispose()  # Start from an empty pool so every new connection is recorded.
                 event.listen(engine, 'connect', record_connection)
                 try:
                     with app.app_context():
@@ -352,7 +355,7 @@ def main():
                         else:
                             raise AssertionError('Duplicate insert was not translated')
                         check(auth.get_user_by_id(registered.id).password_hash == registered.password_hash, 'duplicate insert rollback preserves existing account/hash')
-                    check(len(set(connection_ids)) >= 3, 'authentication operations use distinct physical connections')
+                    check(len(connection_ids) == 1, 'sequential authentication operations reuse one pooled connection')
                     historic = generate_password_hash(form['password'], method='pbkdf2:sha256:1000')
                     with app.app_context():
                         with orm_db.operation_session() as session:

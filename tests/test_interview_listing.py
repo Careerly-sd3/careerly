@@ -47,12 +47,14 @@ class InterviewListingTests(unittest.TestCase):
         self.assertEqual(InterviewRows(response.get_data(as_text=True)).ids, [3, 2, 4, 8, 9, 7])
         queries = [(query, parameters) for query, parameters in self.database.queries if query == 'list']
         self.assertEqual(queries, [('list', (101, self.cutoff, self.cutoff, self.cutoff))])
-        for value in (b'<table id="interviews-table"', b'Europe/Dublin', b'1:00 PM', b'<details class="interview-notes">',
+        for value in (b'<table id="interviews-table"', b'1:00 PM', b'<details class="interview-notes">',
                       b'notes-closed-label">View notes</span>', b'&lt;script&gt;notes&lt;/script&gt;',
                       b'href="https://example.invalid/meeting?a=1&amp;b=2"', b'Pending',
                       b'href="/interviews/3/edit"', b'href="/interviews/3/delete"', b'tabindex="0"'):
             self.assertIn(value, response.data)
         self.assertNotIn(b'<script>notes</script>', response.data)
+        self.assertNotIn(b'Europe/Dublin', response.data)
+        self.assertNotIn(b'Upcoming interviews first', response.data)
         self.assertNotIn(b'/interviews/1/edit', response.data)
         self.assertIsNone(self.database.interviews[3]['outcome'])
 

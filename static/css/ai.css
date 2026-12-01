@@ -1,4 +1,4 @@
-/* AI features: Profile, AI insights and the Fill from ad box. Matches the dark auth cards. */
+/* AI features: Profile, AI insights and the Add/Edit application form. */
 
 .ai-page {
     width: min(100%, 56rem);
@@ -58,7 +58,6 @@ main > .ai-page {
 }
 
 /* Profile */
-.ai-cv-text summary { cursor: pointer; font-size: 0.9rem; }
 .ai-cv-text pre {
     margin: 0.5rem 0 0;
     max-height: 16rem;
@@ -96,6 +95,80 @@ main > .ai-page {
 }
 .ai-skill-remove:hover, .ai-skill-remove:focus-visible { opacity: 1; }
 
+/* Frosted-glass panels (Profile, Add/Edit application). */
+.ai-card-glass {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.ai-card-glass .ai-skill { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+.ai-card-glass .auth-field input { background: rgba(255, 255, 255, 0.1); }
+
+.ai-details summary { cursor: pointer; width: fit-content; font-size: 0.9rem; }
+.ai-details summary:hover { text-decoration: underline; }
+
+/* Add/Edit application form: two columns on wide screens, one on narrow ones. */
+.app-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+}
+.app-form-wide { grid-column: 1 / -1; }
+@media (max-width: 40rem) {
+    .app-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.app-required { margin-inline-start: 0.2rem; color: #ff8a8a; font-weight: 600; }
+.auth-field select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0.5rem;
+}
+.auth-field select option { color: #212529; }
+.auth-field select:focus-visible, .auth-field textarea:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.ai-card-glass .auth-field select, .ai-card-glass .auth-field textarea { background-color: rgba(255, 255, 255, 0.1); }
+
+/* CV file field: the label is drawn as the field; the real input stays focusable. */
+.ai-file-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: stretch; }
+.ai-file-row > button { flex: none; }
+.ai-file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1 1 16rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+}
+.ai-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+.ai-file:focus-within { outline: 2px solid white; outline-offset: 2px; }
+.ai-file-button {
+    flex: none;
+    padding: 0.3rem 0.75rem;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.2);
+}
+.ai-file:hover .ai-file-button { background: rgba(255, 255, 255, 0.3); }
+.ai-file-name { opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-file-name.is-chosen { opacity: 1; }
+
 .ai-inline-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
 
 .auth-field input[type="file"] { padding: 0.45rem; }
@@ -110,17 +183,6 @@ main > .ai-page {
 }
 
 /* Fill from ad (on the Add application form) */
-.ai-prefill {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-    padding: 1rem;
-    border: 1px dashed rgba(110, 223, 246, 0.5);
-    border-radius: 0.75rem;
-    background: rgba(110, 223, 246, 0.06);
-}
-.ai-prefill p { margin: 0; }
 .ai-note { color: #9eeaf9; font-size: 0.9rem; }
 .ai-suggested {
     display: inline-flex;

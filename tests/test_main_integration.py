@@ -102,7 +102,7 @@ class MainIntegrationTests(unittest.TestCase):
         self.assertNotIn(b'id="interviews-table"', response.data)
         response = self.client.get('/interviews')
         self.assertIn(b'data-col="scheduled"', response.data)
-        self.assertIn(b'data-label="Date / time (Europe/Dublin)"', response.data)
+        self.assertIn(b'data-label="Date / time"', response.data)
         self.assertIn(b'id="interviews"', response.data)
         self.assertIn(b'/interviews/901/edit', response.data)
         self.assertIn(b'/interviews/901/delete', response.data)

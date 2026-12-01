@@ -3,8 +3,10 @@
 let activePanel = null;
 
 document.querySelectorAll(".interview-notes").forEach((details) => {
-    const form = details.querySelector(".interview-notes-editor");
+    // The panel lives in the hidden row under the interview.
     const summary = details.querySelector("summary");
+    const form = document.getElementById(summary.getAttribute("aria-controls"));
+    const row = form.closest("tr");
     const textarea = form.elements.notes;
     const save = form.querySelector("[data-notes-save]");
     const cancel = form.querySelector("[data-notes-cancel]");
@@ -50,6 +52,7 @@ document.querySelectorAll(".interview-notes").forEach((details) => {
         details.open = false;
         summary.setAttribute("aria-expanded", "false");
         form.hidden = true;
+        row.hidden = true;
         if (restoreFocus) summary.focus({ preventScroll: true });
     }
     function open() {
@@ -58,6 +61,7 @@ document.querySelectorAll(".interview-notes").forEach((details) => {
         details.open = true;
         summary.setAttribute("aria-expanded", "true");
         showView(!saving);
+        row.hidden = false;
         form.hidden = false;
     }
     summary.addEventListener("click", (event) => {

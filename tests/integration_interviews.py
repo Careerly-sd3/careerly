@@ -124,11 +124,14 @@ def run_checks(app, check, now):
                 def timeout_setup(connection,record):
                     c=connection.cursor(); c.execute('SET SESSION innodb_lock_wait_timeout=1'); c.close()
                 event.listen(engine,'connect',timeout_setup)
+                engine.dispose()  # Pooled connections predate the listener; force a fresh one.
                 try:
                     try:operation()
                     except db.DatabaseError:pass
                     else:raise AssertionError('Ownership lock was ignored')
-                finally:event.remove(engine,'connect',timeout_setup)
+                finally:
+                    event.remove(engine,'connect',timeout_setup)
+                    engine.dispose()  # Never return the short lock-timeout session to the pool.
             locker.rollback(); cursor.close()
         check(read(identity)['notes'] is None,table+' lock contention safely blocks competing write')
     # One non-locking snapshot must span application and interview reads.

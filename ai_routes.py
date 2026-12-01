@@ -12,6 +12,8 @@ from db import DatabaseError
 from services import ai_features, ai_jobs, ai_service, application_service, profile_service
 from services.auth_service import current_user_id
 from services.csrf import csrf_protect
+from services.interview_time import utc_to_dublin
+from tracker_data import DISPLAY_DATE
 
 bp = Blueprint("ai", __name__)
 
@@ -37,7 +39,11 @@ def profile_missing(error):
 
 def _render_profile(*, errors=None, skill_form="", status=200):
     user_id = current_user_id()
-    return render_template("profile.html", profile=profile_service.get_profile(user_id),
+    profile = profile_service.get_profile(user_id)
+    saved_at = profile_service.cv_saved_at(profile["skills"]) if profile["cv_text"] else None
+    return render_template("profile.html", profile=profile,
+                           cv_name=profile_service.cv_owner_name(profile["cv_text"]),
+                           cv_saved_text=utc_to_dublin(saved_at).strftime(DISPLAY_DATE) if saved_at else None,
                            cv_job=ai_jobs.status(ai_features.cv_job_key(user_id)),
                            ai_configured=ai_service.is_configured(),
                            errors=errors or {}, skill_form=skill_form), status

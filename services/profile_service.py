@@ -63,6 +63,34 @@ def fit_text(text, max_bytes=CV_TEXT_MAX_BYTES):
     return encoded[:max_bytes].decode("utf-8", errors="ignore").rstrip(), True
 
 
+NAME_MIN_WORDS, NAME_MAX_WORDS = 2, 4
+NAME_MAX_CHARS = 60
+NAME_PUNCTUATION = "'’-."
+NOT_NAME_WORDS = {"curriculum", "vitae", "resume", "résumé", "cv"}
+
+
+def _is_name_word(word):
+    return (any(ch.isalpha() for ch in word)
+            and all(ch.isalpha() or ch in NAME_PUNCTUATION for ch in word)
+            and word.casefold() not in NOT_NAME_WORDS)
+
+
+def cv_owner_name(cv_text):
+    """The candidate's name, guessed from the CV's first line (CVs start with it); None if unsure."""
+    lines = (" ".join(line.split()) for line in (cv_text or "").splitlines())
+    first = next((line for line in lines if line), "")
+    words = first.split()
+    if (len(first) > NAME_MAX_CHARS or not NAME_MIN_WORDS <= len(words) <= NAME_MAX_WORDS
+            or not all(_is_name_word(word) for word in words)):
+        return None
+    return first.title() if first.isupper() else first
+
+
+def cv_saved_at(skills):
+    """When the current CV was saved: its skills are all stamped at that moment. None without any."""
+    return max((skill["created_at"] for skill in skills if skill["source"] == "ai_extracted"), default=None)
+
+
 def _skills(session, user_id):
     rows = session.execute(
         select(UserSkill.user_skill_id, UserSkill.skill_name, UserSkill.source, UserSkill.created_at)

@@ -13,7 +13,7 @@
 
     {# CAR-35: one general message for a wrong email or a wrong password #}
     {% if login_error %}
-    <div class="alert theme-danger">{{ login_error }}</div>
+    <div class="alert theme-danger" role="alert">{{ login_error }}</div>
     {% endif %}
 
     {# No action attribute: the form posts to the current address, so the ?next= part is kept #}

@@ -22,28 +22,28 @@
             <a href="{{ url_for('register') }}"
                 class="btn-solid theme-inverse py-5 px-7 gap-4 rounded-7 fw-bold hover-lift anim">
                 Get started
-                <i class="bi bi-arrow-up-right"></i>
+                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
             </a>
             <a href="{{ url_for('login') }}"
                 class="btn-outline theme-inverse py-5 px-7 gap-4 rounded-7 fw-bold hover-lift anim">
                 Log in
-                <i class="bi bi-arrow-right"></i>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </div>
         <div class="d-flex gap-3 fs-sm fg-1">
-            <i class="bi bi-check-circle fg-turquoise"></i>
+            <i class="bi bi-check-circle fg-turquoise" aria-hidden="true"></i>
             A simpler way to manage your career journey
         </div>
     </div>
     <div class="position-relative p-6">
         <div class="dashboard-preview">
             <div class="d-flex justify-content-between px-6 align-items-center border-bottom">
-                <i class="fw-semibold">Careerly</i>
-                <i class="bi bi-three-dots fg-3 fs-3xl"></i>
+                <strong class="fw-semibold">Careerly</strong>
+                <i class="bi bi-three-dots fg-3 fs-3xl" aria-hidden="true"></i>
             </div>
             <div class="p-7">
                 <span class="fg-1 fs-3xs fw-bold ls-1 mb-1">YOUR WORKSPACE</span>
-                <h4 class="fw-bold mb-7">Application overview</h4>
+                <h2 class="fs-md fw-bold mb-7">Application overview</h2>
 
                 {% set preview_stats = [
                 ('08', 'Applications', 'bi-briefcase'),
@@ -54,7 +54,7 @@
                 <div class="d-grid grid-cols-3 mb-8 gap-4">
                     {% for count, label, icon in preview_stats %}
                     <div class="d-grid p-5 gap-2 rounded-7 border bg-muted-inverse bg-10">
-                        <i class="bi {{ icon }} mb-2 fs-2md fg-turquoise"></i>
+                        <i class="bi {{ icon }} mb-2 fs-2md fg-turquoise" aria-hidden="true"></i>
                         <strong class="fs-xl lh-1">{{ count }}</strong>
                         <span class="fs-xs fg-1">{{ label }}</span>
                     </div>
@@ -62,7 +62,7 @@
                 </div>
                 <div class="d-flex align-items-center justify-content-between mb-4">
                     <strong class="small">Recent applications</strong>
-                    <span class="fs-xs fg-turquoise">View all <i class="bi bi-arrow-right"></i></span>
+                    <span class="fs-xs fg-turquoise">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                 </div>
 
                 {% set preview_applications = [
@@ -74,7 +74,7 @@
                 <div class="d-grid">
                     {% for icon, role, company, status, bg in preview_applications %}
                     <div class="d-flex gap-4 align-items-center border-top py-4">
-                        <i class="bi {{ icon }} d-flex p-3 border rounded-6 fg-turquoise bg-muted-inverse bg-10"></i>
+                        <i class="bi {{ icon }} d-flex p-3 border rounded-6 fg-turquoise bg-muted-inverse bg-10" aria-hidden="true"></i>
                         <div class="d-grid flex-grow-1 gap-1">
                             <strong class="fs-xs fw-semibold">{{ role }}</strong>
                             <span class="fg-1 fs-2xs">{{ company }}</span>
@@ -87,7 +87,7 @@
         </div>
 
         <div class="floating-card">
-            <i class="bi bi-check2-circle d-flex p-3 rounded-6 fs-lg bg-success bg-30 fg-turquoise"></i>
+            <i class="bi bi-check2-circle d-flex p-3 rounded-6 fs-lg bg-success bg-30 fg-turquoise" aria-hidden="true"></i>
             <div class="d-grid gap-1">
                 <strong class="small">Stay organised</strong>
                 <span class="fs-2xs fg-1">Keep every next step in sight</span>
@@ -98,7 +98,7 @@
 
 <section class="landing-features">
     <span class="ls-1 fg-turquoise fs-xs fw-bold">WHAT YOU CAN DO</span>
-    <strong class="my-5 fs-4xl ls-n1">Your job search. One organised place.</strong>
+    <h2 class="my-5 fs-4xl ls-n1">Your job search. One organised place.</h2>
     <span class="fg-1 mb-12">Spend less time keeping track of things and more time moving your career forward.</span>
 
     {% set feature_cards = [
@@ -114,13 +114,13 @@
         {% for icon, title, description, link in feature_cards %}
         <article class="feature-card">
             <div class="feature-icon">
-                <i class="bi {{ icon }} fg-turquoise"></i>
+                <i class="bi {{ icon }} fg-turquoise" aria-hidden="true"></i>
             </div>
-            <h4 class="mb-4 fw-bold">{{ title }}</h4>
+            <h3 class="mb-4 fw-bold fs-5">{{ title }}</h3>
             <small class="mb-7 fg-2 lh-18">{{ description }}</small>
             <a href="{{ url_for('register') }}" class="d-flex align-items-center gap-3 fg-turquoise small fw-semibold">
                 {{ link }}
-                <i class="bi bi-arrow-right"></i>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </article>
         {% endfor %}
@@ -130,18 +130,18 @@
 <section class="landing-cta">
     <div class="d-grid w-75 gap-5">
         <span class="ls-1 fg-turquoise fs-xs fw-bold">TAKE THE NEXT STEP</span>
-        <strong class="fs-4xl ls-n1">Ready to organise your job search?</strong>
+        <h2 class="fs-4xl ls-n1">Ready to organise your job search?</h2>
         <span class="fg-1 mb-4">Bring your opportunities, applications and interviews together with Careerly.</span>
 
         <a href="{{ url_for('register') }}" class="btn-solid theme-inverse w-fit py-5 px-7 gap-4 rounded-7 fw-bold">
             Create your account
-            <i class="bi bi-arrow-up-right"></i>
+            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
         </a>
 
     </div>
 
     <div class="cta-decoration">
-        <i class="bi bi-rocket-takeoff"></i>
+        <i class="bi bi-rocket-takeoff" aria-hidden="true"></i>
     </div>
 
 </section>

@@ -436,7 +436,6 @@ main > .tracker {
     font: inherit;
     resize: vertical;
 }
-.interview-notes-editor textarea:focus-visible { outline: 2px solid #0d6efd; outline-offset: 1px; }
 .notes-status:empty { display: none; }
 .notes-status[data-state="error"] { color: #b02a37; }
 .notes-status[data-state="success"] { color: #146c43; }

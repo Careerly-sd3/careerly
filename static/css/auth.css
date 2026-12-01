@@ -27,10 +27,7 @@
     border-radius: 0.5rem;
 }
 
-.auth-field input:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 2px;
-}
+/* Focus ring comes from the global rule in style.css. */
 
 .auth-field input[aria-invalid="true"] {
     border-color: #ff8a8a;

@@ -76,11 +76,18 @@ function fillEmptyRows(scrollArea) {
     }
 }
 
-// 4. Filter dropdowns in the table header: choosing a value applies it straight away.
+// 4. Filter auto-submit: only the star checkbox keeps it now (see D2-b).
 document.querySelectorAll("[data-auto-submit]").forEach((select) => {
     select.addEventListener("change", () => select.form.requestSubmit());
 });
 
+// When the page loads with a query string (i.e. just after Apply filters), move focus
+// to the results table so keyboard users land where the update happened.
+if (window.location.search && document.getElementById("applications-table")) {
+    const table = document.getElementById("applications-table");
+    table.setAttribute("tabindex", "-1");
+    table.focus({ preventScroll: false });
+}
 // 5. Details: the button opens the row of panels under its application (and closes it again).
 document.querySelectorAll("[data-details-toggle]").forEach((button) => {
     const detailsRow = document.getElementById(button.getAttribute("aria-controls"));
@@ -245,6 +252,7 @@ document.querySelectorAll("[data-status-select]").forEach((select) => {
             window.alert(failure.message);
         } finally {
             select.disabled = false;
+            select.focus();
         }
     });
 });
@@ -279,6 +287,7 @@ document.querySelectorAll('td[data-col="star"] button[form="star-form"]').forEac
             window.alert(failure.message);
         } finally {
             button.disabled = false;
+            button.focus();
         }
     });
 });

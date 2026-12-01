@@ -28,7 +28,7 @@
 
 {# Empty / zero state #}
 {% macro empty_state(icon) %}
-<div class="text-center py-4 fg-3 opacity-50">
+<div class="text-center py-4 fg-3">
     <i class="bi {{ icon }} fs-3xl d-block mb-1" aria-hidden="true"></i>
     <p class="mb-0 fs-sm">No data yet</p>
 </div>
@@ -61,7 +61,7 @@
 
 <section class="d-grid gap-6" data-bs-theme="light">
     <div class="d-flex align-items-center justify-content-between gap-2" data-bs-theme="dark">
-        <h2 class="fw-bold mb-0">Dashboard</h2>
+        <h1 class="h2 fw-bold mb-0">Dashboard</h1>
         <small class="fg-1">Your job-search at a glance</small>
     </div>
 
@@ -76,19 +76,19 @@
     <div class="d-grid grid-cols-2 md:grid-cols-4 gap-6">
         {% for color, title, count, label in cards %}
         <div class="card card-body border-subtle-{{ color }} bg-subtle-{{ color }} fg-emphasis-{{ color }}">
-            <span class="fs-xs fw-semibold opacity-75">{{ title }}</span>
-            <h2 class="fw-bold">{{ count }}</h2>
-            <span class="fs-xs opacity-75">{{ label }}</span>
+            <h2 class="fs-xs fw-semibold text-uppercase">{{ title }}</h2>
+            <p class="h2 fw-bold mb-1">{{ count }}</p>
+            <span class="fs-xs">{{ label }}</span>
         </div>
         {% endfor %}
     </div>
 
     <div class="d-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-bar-chart-fill"></i>
-                STATUS BREADOWN
-            </span>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-bar-chart-fill" aria-hidden="true"></i>
+                STATUS BREAKDOWN
+            </h2>
             {% set max_s = status_data | map(attribute='count') | max if status_data else 1 %}
             {% if total_applications > 0 %}
             <ul class="list-unstyled mb-0">
@@ -101,14 +101,14 @@
             {% endif %}
         </div>
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-pie-chart-fill"></i>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-pie-chart-fill" aria-hidden="true"></i>
                 INTERVIEW OUTCOMES
-            </span>
+            </h2>
             {% if total_interviews > 0 %}
             {% set circumference = 251.2 %}
             <div class="d-flex align-items-center gap-4">
-                <svg class="donut-svg p-4" viewBox="0 0 100 100">
+                <svg class="donut-svg p-4" viewBox="0 0 100 100" role="img" aria-label="Donut chart showing interview outcomes: {{ interview_outcomes|map(attribute='count')|sum }} total interviews">
                     {% set ns = namespace(offset=0) %}
                     {% for item in interview_outcomes %}
                     {% if item.count > 0 %}
@@ -135,10 +135,10 @@
             {% endif %}
         </div>
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-briefcase-fill"></i>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-briefcase-fill" aria-hidden="true"></i>
                 WORK TYPE
-            </span>
+            </h2>
             {% set max_wt = work_type_breakdown | map(attribute='cnt') | max if work_type_breakdown else 1 %}
             {% if work_type_breakdown %}
             <ul class="list-unstyled mb-0">
@@ -153,11 +153,11 @@
     </div>
 
     <div class="card card-body">
-        <span class="fs-xs fw-semibold fg-3">
-            <i class="bi bi-graph-up"></i>
+        <h2 class="fs-xs fw-semibold fg-3">
+            <i class="bi bi-graph-up" aria-hidden="true"></i>
             APPLICATIONS PER WEEK
             <span class="fw-normal">(last 12 weeks)</span>
-        </span>
+        </h2>
         {% if apps_per_week %}
         {% set n = apps_per_week|length %}
         {% set max_cnt = apps_per_week | map(attribute='cnt') | max %}
@@ -173,7 +173,7 @@
         {% set area_pts = ('40,115 40,' ~ ns.coords[0].y ~ ' 960,' ~ ns.coords[0].y ~ ' 960,115') if n == 1 else
         ('40,115 ' ~ line_pts ~ ' 960,115') %}
         <div class="overflow-x-auto">
-            <svg viewBox="0 0 1000 155">
+            <svg viewBox="0 0 1000 155" role="img" aria-label="Line chart showing applications per week over the last 12 weeks">
                 <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#0dcaf0" stop-opacity="0.3" />
@@ -189,7 +189,7 @@
                         class="sparkline-point" />
                     <text x="{{ pt.x }}" y="{{ pt.y - 9 }}" text-anchor="middle" font-size="12" font-weight="600"
                         fill="black">{{ pt.cnt }}</text>
-                    <text x="{{ pt.x }}" y="140" text-anchor="middle" font-size="11" fill="black" opacity="0.5">
+                    <text x="{{ pt.x }}" y="140" text-anchor="middle" font-size="11" class="chart-axis-label">
                         {% if pt.date is string %}
                         {{ pt.date[:10] }}
                         {% else %}
@@ -199,6 +199,21 @@
                 </g>
                 {% endfor %}
             </svg>
+            <table class="visually-hidden">
+                <caption>Applications per week (last 12 weeks)</caption>
+                <thead>
+                    <tr><th scope="col">Week</th><th scope="col">Applications</th></tr>
+                </thead>
+                <tbody>
+                    {% for w in apps_per_week %}
+                    <tr>
+                        <td>{{ w.week_start.strftime('%b %d') if w.week_start is not string else w.week_start[:10] }}</td>
+                        <td>{{ w.cnt }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         </div>
         {% else %}
         {{ empty_state('bi-graph-up') }}
@@ -207,10 +222,10 @@
 
     <div class="d-grid grid-cols-2 gap-6">
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-camera-video-fill"></i>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-camera-video-fill" aria-hidden="true"></i>
                 INTERVIEW TYPES
-            </span>
+            </h2>
             {% set max_it = interview_types | map(attribute='cnt') | max if interview_types else 1 %}
             {% if interview_types %}
             <ul class="list-unstyled mb-0">
@@ -224,10 +239,10 @@
         </div>
 
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-building-fill"></i>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-building-fill" aria-hidden="true"></i>
                 TOP COMPANIES
-            </span>
+            </h2>
             {% set max_c = top_companies | map(attribute='cnt') | max if top_companies else 1 %}
             {% if top_companies %}
             <ul class="list-unstyled mb-0">
@@ -241,12 +256,12 @@
         </div>
     </div>
 
-    <div class="d-grid grid-cols-3 gap-6">
+        <div class="d-grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="card card-body fg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-calendar-event-fill"></i>
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-calendar-event-fill" aria-hidden="true"></i>
                 UPCOMING
-            </span>
+            </h2>
             {% if upcoming %}
             <ul class="list-group list-group-flush">
                 {% for item in upcoming %}
@@ -267,21 +282,22 @@
             {{ empty_state('bi-calendar-x') }}
             {% endif %}
         </div>
-        <div class="g-col-2 card card-body bg-body">
-            <span class="fs-xs fw-semibold fg-3">
-                <i class="bi bi-clock-history"></i>
+        <div class="md:g-col-2 card card-body bg-body">
+            <h2 class="fs-xs fw-semibold fg-3">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
                 RECENT APPLICATIONS
-            </span>
+            </h2>
             {% if recent_applications %}
             <div class="table-responsive">
                 <table class="table table-sm table-hover mb-0">
+                    <caption class="visually-hidden">Recent applications</caption>
                     <thead>
                         <tr>
-                            <th class="fs-xs fg-3">COMPANY</th>
-                            <th class="fs-xs fg-3">ROLE</th>
-                            <th class="fs-xs fg-3">STATUS</th>
-                            <th class="fs-xs fg-3">APPLIED</th>
-                            <th class="fs-xs fg-3">ADDED</th>
+                            <th class="fs-xs fg-3" scope="col">COMPANY</th>
+                            <th class="fs-xs fg-3" scope="col">ROLE</th>
+                            <th class="fs-xs fg-3" scope="col">STATUS</th>
+                            <th class="fs-xs fg-3" scope="col">APPLIED</th>
+                            <th class="fs-xs fg-3" scope="col">ADDED</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -294,8 +310,8 @@
                                     {{ app.status }}
                                 </span>
                             </td>
-                            <td class="fs-sm">{{ date_fmt(app.applied_at) }}</td>
-                            <td class="fs-sm">{{ date_fmt(app.created_at) }}</td>
+                            <td class="fs-sm">{{ date_fmt(app.applied_at) }}{% if date_fmt(app.applied_at) == '—' %}<span class="visually-hidden">Not set</span>{% endif %}</td>
+                            <td class="fs-sm">{{ date_fmt(app.created_at) }}{% if date_fmt(app.created_at) == '—' %}<span class="visually-hidden">Not set</span>{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

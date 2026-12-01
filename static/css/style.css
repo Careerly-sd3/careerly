@@ -156,3 +156,129 @@ footer a {
     overflow-y: auto;
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
 }
+
+/* ==========================================================================
+   CAR-167 Task 4 — Colour contrast fixes (WCAG AA)
+   Each ratio below is white text on the new background (or coloured text on
+   the subtle background shown in the comment), calculated with the WCAG
+   relative-luminance formula. Reverting a rule means deleting it; there are
+   no other rules in this file that reference these variables.
+   ========================================================================== */
+
+/* A11Y-01 — Solid green button ("+ Add Application")
+   was #00b15a (2.82:1) → now #00843d (4.81:1) */
+.btn-solid.theme-success { --bs-theme-bg: #00843d; }
+
+/* A11Y-05 — Solid red button ("Confirm delete", both delete pages)
+   was #e62845 (4.41:1) → now #dc2440 (4.81:1) */
+.btn-solid.theme-danger { --bs-theme-bg: #dc2440; }
+
+/* A11Y-02 — Subtle blue: Applied status, AI insights link, info badges
+   text was #008ec4 on #cbf2ff (3.12:1) → now #055160 (7.52:1) */
+.btn-subtle.theme-info,
+.badge-subtle.theme-info,
+.status-select.theme-info select {
+    --bs-btn-color: #055160;
+    --bs-badge-color: #055160;
+}
+
+/* A11Y-03 — Subtle amber: Interview status
+   text was #a87700 on #fff6d3 (3.65:1) → now #694400 (7.98:1) */
+.btn-subtle.theme-warning,
+.badge-subtle.theme-warning,
+.status-select.theme-warning select {
+    --bs-btn-color: #694400;
+    --bs-badge-color: #694400;
+}
+
+/* A11Y-04 — Subtle green: Offer status, popup Offer button, success badge
+   text was #008c45 on #cff1dd (3.57:1) → now #16512b (7.69:1) */
+.btn-subtle.theme-success,
+.badge-subtle.theme-success,
+.status-select.theme-success select {
+    --bs-btn-color: #16512b;
+    --bs-badge-color: #16512b;
+}
+
+/* Star on the tracker: was #d39e00 (2.42:1 against the dark page, needs 3:1
+   for a non-text icon) → now #9a6b00 (3.25:1). Hover is a little darker
+   rather than lighter, so the state change is still visible. */
+.star-toggle.is-starred { color: #9a6b00; }
+.star-toggle:hover      { color: #7d5600; }
+
+/* A11Y-10 — the body background is an image with no colour under it, so
+   Lighthouse measured every page's text against white. Add the dark page
+   colour underneath; the image is opaque, so nothing changes visually. */
+body { background-color: #0a0f1a; }
+
+/* Reading finding — the dashboard line chart's date labels used
+   fill="black" opacity="0.5" on a light card (~3.9:1). dashboard.html
+   will use this class instead. */
+.chart-axis-label { fill: #495057; opacity: 1; }
+
+/* Reading finding — dashboard empty-state text used opacity-50 and the stat
+   card labels used opacity-75, both of which dropped small text below
+   contrast. Neutralising the utilities here keeps the markup unchanged.
+   Memo: if a future page ever needs a genuinely faded element, use a
+   different class (e.g. .faded) rather than changing this rule. */
+.opacity-50 { opacity: 1 !important; }
+.opacity-75 { opacity: 1 !important; }
+
+/* ==========================================================================
+   CAR-167 Task 2 — Focus ring and skip link
+   One two-tone ring that shows on both the dark page and white cards.
+   ========================================================================== */
+
+:root {
+    --focus-ring-inner: #0a0f1a;
+    --focus-ring-outer: #ffffff;
+}
+
+/* The global focus ring. Two tones so it's visible on any background. */
+:focus-visible {
+    outline: 3px solid var(--focus-ring-outer);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--focus-ring-inner);
+}
+
+/* Buttons and inputs that have the framework's own ring — match the two-tone look. */
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.status-select select:focus-visible,
+.interview-notes-toggle:focus-visible,
+.star-toggle:focus-visible {
+    outline: 3px solid var(--focus-ring-outer);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--focus-ring-inner);
+}
+
+/* Skip link: hidden until focused, then jumps to <main>. */
+.skip-link {
+    position: absolute;
+    top: -100px;
+    left: 0;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    background: var(--focus-ring-outer);
+    color: #0a0f1a;
+    text-decoration: none;
+    border-radius: 0 0 0.5rem 0;
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 0;
+    outline: 3px solid var(--focus-ring-inner);
+    outline-offset: -3px;
+}
+
+/* Keep the sticky header from hiding focused elements. */
+html {
+    scroll-padding-top: 15rem;
+}
+
+/* <main> is focusable for the skip link and the popup-dismiss script; no visible outline needed. */
+main:focus {
+    outline: none;
+}

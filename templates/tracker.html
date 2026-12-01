@@ -34,11 +34,11 @@
 {% macro row_actions(application) -%}
 <div class="row-actions d-flex gap-1">
     <button type="button" class="btn btn-subtle btn-sm theme-secondary" aria-controls="details-{{ application.application_id }}" aria-expanded="false" data-details-toggle>
-        <i class="bi bi-chevron-down" aria-hidden="true"></i> Details
+        <i class="bi bi-chevron-down" aria-hidden="true"></i> Details <span class="visually-hidden">for {{ application.company }}</span>
     </button>
-    <a class="btn btn-subtle btn-sm theme-secondary" href="{{ url_for('add_interview', application_id=application.application_id) }}">Add interview</a>
+    <a class="btn btn-subtle btn-sm theme-secondary" href="{{ url_for('add_interview', application_id=application.application_id) }}">Add interview <span class="visually-hidden">for {{ application.company }}</span></a>
     <a class="btn btn-subtle btn-sm theme-info" href="{{ url_for('ai.analysis', application_id=application.application_id) }}" title="Match score, missing skills and interview prep">
-        <i class="bi bi-stars" aria-hidden="true"></i> AI insights
+        <i class="bi bi-stars" aria-hidden="true"></i> AI insights <span class="visually-hidden">for {{ application.company }}</span>
     </a>
     <a class="btn btn-subtle btn-icon btn-sm theme-secondary" href="{{ url_for('edit_application', application_id=application.application_id) }}" aria-label="Edit {{ application.company }} application" title="Edit application">
         <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -74,7 +74,7 @@
                 </div>
                 <div>
                     <dt class="fs-xs fg-3 fw-medium text-uppercase">Location</dt>
-                    <dd class="fw-medium mb-0 interview-location">{% if interview.location_url %}<a href="{{ interview.location_url }}" target="_blank" rel="noopener noreferrer" title="{{ interview.location_url }}">{{ interview.location_label }}</a>{% else %}{{ interview.location_label }}{% endif %}</dd>
+                    <dd class="fw-medium mb-0 interview-location">{% if interview.location_url %}<a href="{{ interview.location_url }}" target="_blank" rel="noopener noreferrer" title="{{ interview.location_url }}">{{ interview.location_label }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% else %}{{ interview.location_label }}{% endif %}</dd>
                 </div>
             </dl>
             <div class="d-flex gap-1 flex-shrink-0">
@@ -106,8 +106,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/application-details.css') }}" />
 {% endblock %}
 
-{# Reload every few seconds while practice questions are being made in the background #}
-{% block head %}{% if practice_job and practice_job.state == 'running' %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block head %}{% endblock %}
 
 {% block main %}
 <section class="tracker d-flex flex-column gap-6">
@@ -115,6 +114,7 @@
     {# Title, Add button and status counts #}
     <div class="tracker-header">
         <h1 class="fs-2xl fw-bold mb-0">Job Applications</h1>
+        <h2 class="visually-hidden">Applications</h2>
         <a class="btn btn-solid btn-lg theme-success" href="{{ url_for('add_application') }}">+ Add Application</a>
 
         {# Each count sits inside a small mountain peak. The ridge is drawn on a 100 x 50 box
@@ -145,7 +145,7 @@
     {% macro filter_heading(name, label, all_label, options, selected) -%}
     <label class="filter-head{% if selected %} is-active{% endif %}">
         {{ label }} <i class="bi bi-chevron-down fs-xs" aria-hidden="true"></i>
-        <select name="{{ name }}" aria-label="Filter by {{ label|lower }}" data-auto-submit>
+        <select name="{{ name }}" aria-label="Filter by {{ label|lower }}">
             <option value="">{{ all_label }}</option>
             {% for option in options %}
             <option value="{{ option }}"{% if option == selected %} selected{% endif %}>{{ option }}</option>
@@ -159,6 +159,7 @@
         <div class="table-card applications-card mb-0" data-bs-theme="light">
             <div class="table-responsive applications-scroll visible-scroll overflow-y-auto" role="region" aria-label="Applications table" tabindex="0">
                 <table id="applications-table" class="table table-hover applications-table">
+                    <caption class="visually-hidden">Your job applications</caption>
                     <thead class="sticky-top">
                         <tr>
                             <th scope="col" class="star-head">
@@ -177,11 +178,14 @@
                             <th scope="col">
                                 <div class="d-flex align-items-center justify-content-between gap-3">
                                     <span class="actions-head-label">Actions</span>
-                                    {% if status or company or role or starred %}
-                                    <a href="{{ url_for('tracker') }}" class="clear-filters fs-sm fw-medium">
-                                        <i class="bi bi-x-lg" aria-hidden="true"></i> Clear filters
-                                    </a>
-                                    {% endif %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="submit" class="btn btn-solid btn-sm theme-inverse">Apply filters</button>
+                                        {% if status or company or role or starred %}
+                                        <a href="{{ url_for('tracker') }}" class="clear-filters fs-sm fw-medium">
+                                            <i class="bi bi-x-lg" aria-hidden="true"></i> Clear filters
+                                        </a>
+                                        {% endif %}
+                                    </div>
                                 </div>
                             </th>
                         </tr>
@@ -294,6 +298,7 @@
                 <p class="mb-0">Couldn't prepare practice questions: {{ practice_job.message }}</p>
                 {% else %}
                 <p class="mb-0">Preparing practice questions for {{ practice_meta or 'your next interview' }}…</p>
+                <button type="button" class="btn btn-outline theme-inverse mt-3" onclick="location.reload()">Check again</button>
                 {% endif %}
             </div>
         </article>

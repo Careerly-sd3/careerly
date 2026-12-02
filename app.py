@@ -9,6 +9,7 @@ from flask_login import LoginManager, current_user, login_required, login_user, 
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ai_routes import UPLOAD_ENDPOINTS, bp as ai_bp
+from application_form import render_application_form
 
 from services.csrf import clear_csrf_token, csrf_protect, init_app as init_csrf
 from services import ai_features, ai_service, application_service, interview_service, dashboard_service
@@ -25,6 +26,7 @@ from services.auth_service import (
 )
 from tracker_data import (
     DISPLAY_DATE,
+    EMPTY_TRACKER_PAGE,
     STATUS_THEMES,
     load_tracker_page,
     load_interviews_page,
@@ -48,7 +50,7 @@ app.config["SECRET_KEY"] = secret_key
 # 3) _SECURE >> only send cookie over HTTPS (127.0.0.1 is considered safe on most broswers)
 # 4) REMEMBER_COOKIE_* >> makes the created cookier safer
 # 5) _LIFETIME >> dictates max session length (we can change it based on what you guys think)
-secure_cookies = os.environ.get("SECURE_COOKIES") == "0"   # change to "1" if the connection is blocked
+secure_cookies = os.environ.get("SECURE_COOKIES") == "1"   # "1" behind HTTPS; "0" or unset for local http
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -127,68 +129,40 @@ def safe_next_url(target):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    # The landing page's tracker preview colours its statuses like the real tracker.
+    return render_template("index.html", status_themes=STATUS_THEMES)
 
 
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    status_code = 200
     try:
-        data = dashboard_service.load_dashboard(current_user_id())
+        return render_template("dashboard.html", **dashboard_service.load_dashboard(current_user_id()))
     except DatabaseError as error:
         flash(str(error), "danger")
-        data = {
-            "total_applications": 0,
-            "total_interviews": 0,
-            "offers": 0,
-            "offer_rate": 0,
-            "status_data": [],
-            "apps_per_week": [],
-            "interview_outcomes": [],
-            "interview_types": [],
-            "top_companies": [],
-            "response_rate": {"responded": 0, "total": 0, "rate": 0},
-            "upcoming": [],
-            "awaiting_results": [],
-            "recent_applications": [],
-            "work_type_breakdown": [],
-        }
-        status_code = 503
-    return render_template("dashboard.html", **data), status_code
+        return render_template("dashboard.html", **dashboard_service.EMPTY_DASHBOARD), 503
 
 
 @app.route("/tracker")
 @login_required
 def tracker():
+    user_id = current_user_id()
+    filters = dict(status=request.args.get("status", ""), company=request.args.get("company", ""),
+                   role=request.args.get("role", ""), starred=request.args.get("starred") == "1")
     status_code = 200
-    status = request.args.get("status", "")
-    company = request.args.get("company", "")
-    role = request.args.get("role", "")
-    starred = request.args.get("starred") == "1"
     try:
-        page = load_tracker_page(current_user_id(), status=status, company=company, role=role, starred=starred)
+        page = load_tracker_page(user_id, **filters)
     except DatabaseError as error:
         flash(str(error), "danger")
-        page = {"applications": [], "interviews": [], "has_more_interviews": False, "practice_meta": "",
-                "practice_questions": [], "practice_application_id": None, "awaiting_results": [],
-                "status_counts": {}, "total_applications": 0}
-        status_code = 503
+        page, status_code = EMPTY_TRACKER_PAGE, 503
     # Practice questions for the next interview are made in the background when missing.
     practice_application_id = page.get("practice_application_id")
     practice_job = ai_features.keep_up_to_date(
-        current_user_id(), practice_application_id,
+        user_id, practice_application_id,
         needed=not page.get("practice_questions"), include_fit=False) if practice_application_id else None
     return render_template(
-        "tracker.html",
-        **page,
-        practice_job=practice_job,
-        ai_configured=ai_service.is_configured(),
-        status=status,
-        company=company,
-        role=role,
-        starred=starred,
-        status_themes=STATUS_THEMES,
+        "tracker.html", **page, **filters, practice_job=practice_job,
+        ai_configured=ai_service.is_configured(), status_themes=STATUS_THEMES,
     ), status_code
 
 
@@ -307,17 +281,6 @@ def application_prefill(application):
         value = application.get(name)
         form[name] = value.isoformat() if hasattr(value, "isoformat") else (value or "")
     return form
-
-
-def render_application_form(*, mode, form, action_url, application=None, errors=None, status=200):
-    return render_template(
-        "applications/form.html", mode=mode, form=form, errors=errors or {},
-        application=application, action_url=action_url, cancel_url=url_for("tracker"),
-        ai_configured=ai_service.is_configured(),
-        statuses=application_service.STATUSES,
-        opportunity_types=application_service.OPPORTUNITY_TYPES,
-        work_types=application_service.WORK_TYPES,
-    ), status
 
 
 def owned_application_or_404(application_id):
@@ -546,22 +509,15 @@ def register():
         return redirect(url_for("tracker"))
 
     if request.method == "POST":
+        # Passwords are never sent back into the form.
+        form = {"name": request.form.get("name", ""), "email": request.form.get("email", "")}
         errors = validate_registration(request.form)
+        if not errors:
+            try:
+                create_user(request.form)
+            except EmailAlreadyExists:
+                errors = {"email": "An account with this email already exists."}
         if errors:
-            form = {
-                "name": request.form.get("name", ""),
-                "email": request.form.get("email", ""),
-            }
-            return render_template("register.html", errors=errors, form=form), 400
-
-        try:
-            create_user(request.form)
-        except EmailAlreadyExists:
-            errors = {"email": "An account with this email already exists."}
-            form = {
-                "name": request.form.get("name", ""),
-                "email": request.form.get("email", ""),
-            }
             return render_template("register.html", errors=errors, form=form), 400
         flash("Account created. Please log in.", "success")
         return redirect(url_for("login"))
@@ -573,6 +529,20 @@ def register():
 @login_required
 def interviews():
     return render_template("interviews/index.html", **load_interviews_page(current_user_id()))
+
+
+@app.route("/interviews/new")
+@login_required
+def choose_interview_application():
+    """'+ Add interview' on the Interviews page: pick the application, then open its add form.
+
+    The chosen id is only passed on; add_interview checks the user owns it (404 otherwise).
+    """
+    application_id = request.args.get("application_id", type=int)
+    if application_id:
+        return redirect(url_for("add_interview", application_id=application_id))
+    applications = interview_service.list_owned_applications(current_user_id())
+    return render_template("interviews/choose.html", applications=applications)
 
 
 @app.route("/login", methods=["GET", "POST"])

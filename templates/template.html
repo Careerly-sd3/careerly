@@ -29,7 +29,7 @@
             ] %}
 
             {% set active_endpoint = 'interviews' if request.endpoint in ('interviews', 'edit_interview',
-            'delete_interview') else 'tracker' if request.endpoint in ('add_interview', 'ai.analysis')
+            'delete_interview', 'choose_interview_application') else 'tracker' if request.endpoint in ('add_interview', 'ai.analysis')
             else request.endpoint %}
             <div id="nav-links" class="btn-group">
                 {% for endpoint, label, icon in nav_items %}

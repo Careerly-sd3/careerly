@@ -77,7 +77,7 @@ class AuthServiceTests(unittest.TestCase):
         self.assertTrue(before <= record.created_at <= after)
         self.assertIsNone(record.created_at.tzinfo)
         self.assertEqual(record.created_at.microsecond, 0)
-        self.assertEqual(user.created_at, record.created_at)
+        self.assertEqual((user.name, user.email), ('Synthetic User', 'synthetic@example.invalid'))
         self.assertIsNone(inspect(user, raiseerr=False))
         self.session.begin.assert_called_once()
         self.session.flush.assert_called_once()
@@ -355,14 +355,28 @@ class AuthServiceTests(unittest.TestCase):
         self.session.execute.side_effect = None
         self.session.execute.return_value = result
         def expire_record():
-            record.password_hash = record.cv_text = record.phone_number = None
+            record.password_hash = record.name = record.email = None
         self.session.rollback.side_effect = expire_record
         user = auth.get_user_by_id(873)
         self.assertEqual(user.password_hash, self.scrypt)
-        self.assertEqual(user.cv_text, 'synthetic CV')
-        self.assertEqual(user.phone_number, 'synthetic phone')
+        self.assertEqual((user.name, user.email), (self.row['name'], self.row['email']))
+        self.assertFalse(hasattr(user, 'cv_text') or hasattr(user, 'phone_number'))
         self.assertIsNone(inspect(user, raiseerr=False))
         self.session.close.assert_called_once()
+
+    def test_loading_a_user_reads_only_the_sign_in_columns(self):
+        """The user is loaded on every request, so the CV text and phone number are never selected."""
+        captured = []
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = None
+        self.session.execute.side_effect = lambda statement: captured.append(statement) or result
+        auth.get_user_by_id(873)
+        auth.get_user_by_email('synthetic@example.invalid')
+        for statement in captured:
+            sql = str(statement.compile(dialect=mysql.dialect()))
+            self.assertNotIn('cv_text', sql)
+            self.assertNotIn('phone_number', sql)
+            self.assertIn('password_hash', sql)
 
     def test_auth_cleanup_failure_prevents_a_successful_return(self):
         self.session.close.side_effect = RuntimeError('private cleanup details')

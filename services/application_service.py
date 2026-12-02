@@ -13,7 +13,7 @@ is refused without touching the caller. Ownership is locked and rechecked before
 changing a row, and timestamps are explicit naive UTC values.
 """
 
-from datetime import date, datetime
+from datetime import date
 import re
 from urllib.parse import urlsplit
 
@@ -64,21 +64,30 @@ def _validate_id(value, field):
         raise ApplicationValidationError({field: "A positive persisted integer ID is required."})
 
 
+def _multiline_text(value, max_bytes, too_long):
+    """Plain newlines, surrounding blank space removed; blank becomes None (NULL).
+
+    Returns (text, None) or (None, message) so callers can raise or collect the problem.
+    """
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    if not value.strip():
+        return None, None
+    value = value.strip("\n").rstrip()
+    try:
+        size = len(value.encode("utf-8"))
+    except UnicodeEncodeError:
+        return None, "Use valid UTF-8 text."
+    return (None, too_long) if size > max_bytes else (value, None)
+
+
 def _clean_notes(notes):
-    """Plain newlines, surrounding blank space removed; blank notes become None (NULL)."""
     if not isinstance(notes, str):
         raise ApplicationValidationError({"notes": "Notes must be text."})
-    notes = notes.replace("\r\n", "\n").replace("\r", "\n")
-    if not notes.strip():
-        return None
-    notes = notes.strip("\n").rstrip()
-    try:
-        size = len(notes.encode("utf-8"))
-    except UnicodeEncodeError:
-        raise ApplicationValidationError({"notes": "Use valid UTF-8 text."}) from None
-    if size > NOTES_MAX_BYTES:
-        raise ApplicationValidationError(
-            {"notes": f"Notes can be at most {NOTES_MAX_BYTES} bytes (about 16,000 to 65,000 characters)."})
+    notes, problem = _multiline_text(
+        notes, NOTES_MAX_BYTES,
+        f"Notes can be at most {NOTES_MAX_BYTES} bytes (about 16,000 to 65,000 characters).")
+    if problem:
+        raise ApplicationValidationError({"notes": problem})
     return notes
 
 
@@ -172,18 +181,11 @@ def _long_text_field(errors, field, value):
     if not isinstance(value, str):
         errors[field] = "Use text."
         return None
-    value = value.replace("\r\n", "\n").replace("\r", "\n")
-    if not value.strip():
-        return None
-    value = value.strip("\n").rstrip()
-    try:
-        size = len(value.encode("utf-8"))
-    except UnicodeEncodeError:
-        errors[field] = "Use valid UTF-8 text."
-        return None
-    if size > JOB_AD_MAX_BYTES:
-        errors[field] = f"Use at most {JOB_AD_MAX_BYTES} bytes of text (about 16,000 to 65,000 characters)."
-        return None
+    value, problem = _multiline_text(
+        value, JOB_AD_MAX_BYTES,
+        f"Use at most {JOB_AD_MAX_BYTES} bytes of text (about 16,000 to 65,000 characters).")
+    if problem:
+        errors[field] = problem
     return value
 
 
@@ -289,13 +291,12 @@ def _company_id(session, user_id, name):
     return company.company_id
 
 
-def _write(operation, error_message):
+def _write(operation, error_message, conflict_message="Finish the caller's transaction before saving applications."):
     try:
         with operation_session(error_message=error_message) as session:
             return operation(session)
     except TransactionConflict:
-        raise ApplicationTransactionError(
-            "Finish the caller's transaction before saving applications.") from None
+        raise ApplicationTransactionError(conflict_message) from None
 
 
 # ---------- public operations ----------
@@ -392,22 +393,15 @@ def update_notes(user_id, application_id, notes, *, now=None):
     notes = _clean_notes(notes)
     updated_at = now or _now_utc()
 
-    try:
-        with operation_session() as session:
-            owned = (JobApplication.application_id == application_id,
-                     JobApplication.user_id == user_id)
-            identity = session.execute(
-                select(JobApplication.application_id).where(*owned).with_for_update()
-            ).scalar_one_or_none()
-            if identity is None:
-                raise ApplicationNotFound()
-            session.execute(
-                update(JobApplication).where(*owned).values(notes=notes, updated_at=updated_at),
-                execution_options={"synchronize_session": False},
-            )
+    def operation(session):
+        _lock_owned(session, user_id, application_id)
+        session.execute(
+            update(JobApplication).where(*_owned(user_id, application_id))
+            .values(notes=notes, updated_at=updated_at),
+            execution_options={"synchronize_session": False})
         return {"notes": notes, "updated_at": updated_at}
-    except TransactionConflict:
-        raise ApplicationTransactionError("Finish the caller's transaction before saving notes.") from None
+    return _write(operation, "Could not save your notes. Check your tracker before retrying.",
+                  "Finish the caller's transaction before saving notes.")
 
 
 def set_starred(user_id, application_id, starred, *, now=None):
@@ -419,17 +413,15 @@ def set_starred(user_id, application_id, starred, *, now=None):
     _validate_id(user_id, "user_id")
     _validate_id(application_id, "application_id")
     starred_on = (now or _now_utc()).date() if starred else None
-    owned = (JobApplication.application_id == application_id, JobApplication.user_id == user_id)
-    try:
-        with operation_session() as session:
-            result = session.execute(
-                update(JobApplication).where(*owned).values(follow_up_date=starred_on),
-                execution_options={"synchronize_session": False},
-            )
-            if result.rowcount != 1:
-                raise ApplicationNotFound()
-    except TransactionConflict:
-        raise ApplicationTransactionError("Finish the caller's transaction before starring.") from None
+
+    def operation(session):
+        result = session.execute(
+            update(JobApplication).where(*_owned(user_id, application_id)).values(follow_up_date=starred_on),
+            execution_options={"synchronize_session": False})
+        if result.rowcount != 1:
+            raise ApplicationNotFound()
+    _write(operation, "Could not update the star. Please try again.",
+           "Finish the caller's transaction before starring.")
 
 
 def set_status(user_id, application_id, status, *, now=None):

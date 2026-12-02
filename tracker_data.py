@@ -1,7 +1,6 @@
 """Tracker page data, read from the JobApplication, Company and Interview tables."""
 
-from collections import Counter
-from datetime import datetime
+from collections import Counter, defaultdict
 import json
 import logging
 from urllib.parse import urlsplit
@@ -38,6 +37,13 @@ NO_LOCATION = "—"
 
 # How dates read in the details panels; matches the template's date_text macro.
 DISPLAY_DATE = "%b %d, %Y"
+
+# What the page shows when the data cannot be loaded.
+EMPTY_TRACKER_PAGE = {
+    "applications": [], "total_applications": 0, "company_options": [], "role_options": [],
+    "interviews": [], "has_more_interviews": False, "awaiting_results": [], "practice_meta": "",
+    "practice_questions": [], "practice_application_id": None, "status_counts": {},
+}
 
 # Text columns listed in the Details panel, in this order, when they hold something.
 FACT_FIELDS = (
@@ -87,7 +93,7 @@ def _fetch_all(session, user_id):
 
 
 def _next_step(application, interviews):
-    """Return (label, date or None) for the Next Step column, worked out from the record."""
+    """Return (label, date or None) for the Next Step column; interviews are this application's own."""
     status = application["status"]
     if status == "Saved":
         closing_date = application["closing_date"]
@@ -95,12 +101,8 @@ def _next_step(application, interviews):
     if status == "Applied":
         return ("Awaiting reply", None)
     if status == "Interview":
-        times = [
-            interview["scheduled_at"]
-            for interview in interviews
-            if interview["application_id"] == application["application_id"]
-        ]
-        return ("Interview", utc_to_dublin(min(times)).date() if times else None)
+        soonest = min((interview["scheduled_at"] for interview in interviews), default=None)
+        return ("Interview", utc_to_dublin(soonest).date() if soonest else None)
     if status == "Offer":
         return ("Decision pending", None)
     return ("Closed", None)
@@ -135,8 +137,7 @@ def _history(application, interviews, cutoff):
     if application.get("applied_at"):
         events.append(_history_event(application["applied_at"], "Applied",
                                      is_future=application["applied_at"] > today))
-    events += [_interview_event(interview, cutoff) for interview in interviews
-               if interview["application_id"] == application["application_id"]]
+    events += [_interview_event(interview, cutoff) for interview in interviews]
     if application.get("closing_date"):
         events.append(_history_event(application["closing_date"], "Closing date",
                                      is_future=application["closing_date"] > today))
@@ -193,14 +194,16 @@ def _deadline_warning(closing_date, today):
 def _application_rows(applications, interviews, cutoff=None):
     cutoff = cutoff or _now_utc()
     today = utc_to_dublin(cutoff).date()
+    by_application = defaultdict(list)
+    for interview in interviews:
+        by_application[interview["application_id"]].append(interview)
     rows = []
     for application in applications:
-        own_interviews = [interview for interview in interviews
-                          if interview["application_id"] == application["application_id"]]
+        own_interviews = by_application[application["application_id"]]
         next_step, next_date = _next_step(application, own_interviews)
         closing_date = application["closing_date"]
         warning = None
-        if application["status"] not in ("Offer", "Rejected", "Withdrawn"):
+        if application["status"] not in FINAL_STATUSES:
             warning = _deadline_warning(closing_date, today)
         rows.append({
             "application_id": application["application_id"],
@@ -301,7 +304,7 @@ def _status_counts(applications):
     return {status: counts[status] for status in SUMMARY_STATUSES}
 
 
-def _filter_rows(rows, status, company, role, starred=False):
+def _filter_rows(rows, status="", company="", role="", starred=False):
     """Keep the rows that match every filter that is switched on (a blank filter is off)."""
     return [
         row for row in rows

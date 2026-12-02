@@ -149,12 +149,12 @@ class InterviewNotesTests(unittest.TestCase):
 
     def test_panel_starts_readonly_with_hidden_editor_and_text_actions(self):
         html = self.client.get('/interviews').get_data(as_text=True)
-        form = re.search(r'<form class="interview-notes-editor".*?</form>', html, re.S).group(0)
+        form = re.search(r'<form class="interview-notes-editor inset-panel".*?</form>', html, re.S).group(0)
         self.assertIn('class="visually-hidden" for="interview-notes-901"', form)
         self.assertIn('aria-describedby="notes-status-901"', form)
         self.assertNotIn('Optional. Saves notes only.', form)
         self.assertNotIn('notes-help-', form)
-        self.assertIn('class="notes-panel-heading"', form)
+        self.assertIn('class="panel-title"', form)
         self.assertIn('bi-file-earmark-text" aria-hidden="true"', form)
         self.assertIn('data-notes-view>', form)
         self.assertIn('data-notes-editor hidden>', form)

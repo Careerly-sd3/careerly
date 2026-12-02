@@ -85,9 +85,9 @@
 
     <div class="d-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-bar-chart-fill" aria-hidden="true"></i>
-                STATUS BREAKDOWN
+                Status breakdown
             </h2>
             {% set max_s = status_data | map(attribute='count') | max if status_data else 1 %}
             {% if total_applications > 0 %}
@@ -101,9 +101,9 @@
             {% endif %}
         </div>
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-pie-chart-fill" aria-hidden="true"></i>
-                INTERVIEW OUTCOMES
+                Interview outcomes
             </h2>
             {% if total_interviews > 0 %}
             {% set circumference = 251.2 %}
@@ -135,9 +135,9 @@
             {% endif %}
         </div>
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-briefcase-fill" aria-hidden="true"></i>
-                WORK TYPE
+                Work type
             </h2>
             {% set max_wt = work_type_breakdown | map(attribute='cnt') | max if work_type_breakdown else 1 %}
             {% if work_type_breakdown %}
@@ -153,9 +153,9 @@
     </div>
 
     <div class="card card-body">
-        <h2 class="fs-xs fw-semibold fg-3">
+        <h2 class="panel-title mb-3">
             <i class="bi bi-graph-up" aria-hidden="true"></i>
-            APPLICATIONS PER WEEK
+            Applications per week
             <span class="fw-normal">(last 12 weeks)</span>
         </h2>
         {% if apps_per_week %}
@@ -214,7 +214,6 @@
                 </tbody>
             </table>
         </div>
-        </div>
         {% else %}
         {{ empty_state('bi-graph-up') }}
         {% endif %}
@@ -222,9 +221,9 @@
 
     <div class="d-grid grid-cols-2 gap-6">
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-camera-video-fill" aria-hidden="true"></i>
-                INTERVIEW TYPES
+                Interview types
             </h2>
             {% set max_it = interview_types | map(attribute='cnt') | max if interview_types else 1 %}
             {% if interview_types %}
@@ -239,9 +238,9 @@
         </div>
 
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-building-fill" aria-hidden="true"></i>
-                TOP COMPANIES
+                Top companies
             </h2>
             {% set max_c = top_companies | map(attribute='cnt') | max if top_companies else 1 %}
             {% if top_companies %}
@@ -256,11 +255,11 @@
         </div>
     </div>
 
-        <div class="d-grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="d-grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="card card-body fg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-calendar-event-fill" aria-hidden="true"></i>
-                UPCOMING
+                Upcoming
             </h2>
             {% if upcoming %}
             <ul class="list-group list-group-flush">
@@ -282,10 +281,10 @@
             {{ empty_state('bi-calendar-x') }}
             {% endif %}
         </div>
-        <div class="md:g-col-2 card card-body bg-body">
-            <h2 class="fs-xs fw-semibold fg-3">
+        <div class="dashboard-wide card card-body">
+            <h2 class="panel-title mb-3">
                 <i class="bi bi-clock-history" aria-hidden="true"></i>
-                RECENT APPLICATIONS
+                Recent applications
             </h2>
             {% if recent_applications %}
             <div class="table-responsive">

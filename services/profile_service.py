@@ -3,7 +3,6 @@
 - A skill name is unique per user, ignoring case and accents, as in the database.
 - A new CV replaces only the skills found in the old CV; skills the user added stay.
 """
-from datetime import datetime
 import unicodedata
 
 from sqlalchemy import delete, select, update

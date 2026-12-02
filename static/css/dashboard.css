@@ -14,3 +14,9 @@
     fill: none;
     stroke-width: 20;
 }
+
+/* "Recent applications" takes two of the three columns beside "Upcoming".
+   (Bootstrap's md:g-col-* follow a container's width, and this grid has none.) */
+@media (min-width: 768px) {
+    .dashboard-wide { grid-column: span 2; }
+}

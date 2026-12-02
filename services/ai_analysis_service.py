@@ -5,7 +5,6 @@
 - result_text is the result as JSON, including a fingerprint of the inputs it was
   made from, so the page can tell when a result is out of date.
 """
-from datetime import datetime
 import hashlib
 import json
 import logging

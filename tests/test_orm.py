@@ -196,7 +196,7 @@ class NotesTests(unittest.TestCase):
         session = MagicMock()
         session.execute.return_value.scalar_one_or_none.return_value = identity
         @contextmanager
-        def operation():
+        def operation(*, read_only=False, error_message=None):  # the real operation_session's signature
             yield session
         patcher = patch('services.application_service.operation_session', operation)
         patcher.start()

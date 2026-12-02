@@ -2,26 +2,32 @@
 Form pieces shared by several pages. Import "with context" so the macros can read `errors`
 (field name -> message) from the page; a missing `errors` means no errors.
   field(...)                         a required input for the login and register pages
+  required_mark()                    the red star after a required field's label
   error_message(prefix, name)        the error under a field, id "<prefix>-<name>-error"
   error_attributes(prefix, name, help_id)  aria-invalid / aria-describedby for a field
 #}
 {% macro field(id, label, type, autocomplete, value="", extra="") %}
 {% set errors = errors|default({}, true) %}
-<div class="auth-field">
-    <label for="{{ id }}">{{ label }}</label>
-    <input id="{{ id }}" name="{{ id }}" type="{{ type }}" autocomplete="{{ autocomplete }}" value="{{ value }}"
+<div class="field">
+    <label class="form-label" for="{{ id }}">{{ label }}</label>
+    <input class="form-control" id="{{ id }}" name="{{ id }}" type="{{ type }}" autocomplete="{{ autocomplete }}" value="{{ value }}"
         required {{ extra | safe }} {% if errors.get(id) %}aria-invalid="true" aria-describedby="{{ id }}-error" {%
         endif %}>
     {% if errors.get(id) %}
-    <p id="{{ id }}-error" class="auth-error">{{ errors[id] }}</p>
+    <p id="{{ id }}-error" class="field-error">{{ errors[id] }}</p>
     {% endif %}
 </div>
 {% endmacro %}
 
+{# Screen readers use the input's `required` attribute, so the star itself is hidden from them. #}
+{% macro required_mark() -%}
+<span class="required-mark" aria-hidden="true">*</span>
+{%- endmacro %}
+
 {% macro error_message(prefix, name) -%}
 {% set errors = errors|default({}, true) %}
 {% if errors.get(name) %}
-<p id="{{ prefix }}-{{ name }}-error" class="auth-error">{{ errors[name] }}</p>
+<p id="{{ prefix }}-{{ name }}-error" class="field-error">{{ errors[name] }}</p>
 {% endif %}
 {%- endmacro %}
 

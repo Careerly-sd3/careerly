@@ -1,5 +1,5 @@
 {% extends "template.html" %}
-{% from "_forms.html" import error_message, error_attributes with context %}
+{% from "_forms.html" import error_message, error_attributes, required_mark with context %}
 {#
 CAR-87/CAR-88/CAR-89 shared application-linked create and edit form.
 Context for routes:
@@ -24,89 +24,89 @@ ownership and convert Dublin wall-clock input to UTC before calling the service.
 {% if selected_outcome is none %}{% set selected_outcome = 'Pending' %}{% endif %}
 {% set token = csrf_token() if csrf_token is defined and csrf_token is callable else csrf_token|default('', true) %}
 {% set target = action_url|default('', true) %}
+{# The date and time inputs are also described by the timezone note and, when set, the combined date-time error #}
+{% set when_help = 'interview-timezone-help' ~ (' interview-scheduled_at-error' if errors.get('scheduled_at') else '') %}
 
 {% block title %}{{ 'Edit interview' if editing else 'Add interview' }}{% endblock %}
 
-{% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/interviews.css') }}">
-{% endblock %}
+{# Options for a fixed list; a saved value outside the list is shown, disabled, so it is never silently replaced #}
+{% macro select_options(values, selected, empty_label) -%}
+{% if selected not in values %}
+<option value="{{ selected or '' }}" selected disabled>{{ 'Unsupported selection: ' ~ selected if selected else empty_label }}</option>
+{% endif %}
+{% for value in values %}
+<option value="{{ value }}"{% if selected == value %} selected{% endif %}>{{ value|capitalize }}</option>
+{% endfor %}
+{%- endmacro %}
 
 {% block main %}
-<section class="auth-card interview-form-card m-auto">
-    <h1 class="fs-lg">{{ 'Edit interview' if editing else 'Add interview' }}</h1>
-    {% if application is defined and application %}
-    <p class="auth-intro">{{ application.job_title }} &middot; {{ application.company }}</p>
-    {% endif %}
-    <p id="interview-timezone-help" class="fs-sm">Enter the local date and time in <strong>Europe/Dublin</strong>.</p>
+<section class="sheet page-medium sheet-centered" data-bs-theme="light">
+    <header>
+        <h1 class="fs-lg fw-bold mb-1">{{ 'Edit interview' if editing else 'Add interview' }}</h1>
+        {% if application is defined and application %}
+        <p class="muted m-0">{{ application.job_title }} &middot; {{ application.company }}</p>
+        {% endif %}
+    </header>
+    <p id="interview-timezone-help" class="fs-sm m-0">Enter the local date and time in <strong>Europe/Dublin</strong>.</p>
 
     {% if errors %}
-    <div class="alert theme-danger" role="alert">Please correct the highlighted fields.</div>
+    <div class="alert theme-danger m-0" role="alert">Please correct the highlighted fields.</div>
     {% endif %}
     {{ error_message('interview', '_form') }}
     {{ error_message('interview', 'scheduled_at') }}
 
-    <form id="interview-form" method="post"{% if target %} action="{{ target }}"{% endif %} class="d-flex flex-column gap-5">
+    <form id="interview-form" method="post"{% if target %} action="{{ target }}"{% endif %} class="form-grid">
         {% if token %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endif %}
 
-        <div class="auth-field">
-            <label for="interview-date">Date (Europe/Dublin) <span class="fs-sm">(required)</span></label>
-            <input id="interview-date" name="date" type="date" value="{{ form.get('date', '') }}" required
-                {{ error_attributes('interview', 'date', 'interview-timezone-help' ~ (' interview-scheduled_at-error' if errors.get('scheduled_at') else '')) }}
+        <div class="field">
+            <label class="form-label" for="interview-date">Date (Europe/Dublin){{ required_mark() }}</label>
+            <input class="form-control" id="interview-date" name="date" type="date" value="{{ form.get('date', '') }}" required
+                {{ error_attributes('interview', 'date', when_help) }}
                 {% if errors.get('scheduled_at') and not errors.get('date') %}aria-invalid="true"{% endif %}>
             {{ error_message('interview', 'date') }}
         </div>
 
-        <div class="auth-field">
-            <label for="interview-time">Time (Europe/Dublin) <span class="fs-sm">(required)</span></label>
-            <input id="interview-time" name="time" type="time" step="1" value="{{ form.get('time', '') }}" required
-                {{ error_attributes('interview', 'time', 'interview-timezone-help' ~ (' interview-scheduled_at-error' if errors.get('scheduled_at') else '')) }}
+        <div class="field">
+            <label class="form-label" for="interview-time">Time (Europe/Dublin){{ required_mark() }}</label>
+            <input class="form-control" id="interview-time" name="time" type="time" step="1" value="{{ form.get('time', '') }}" required
+                {{ error_attributes('interview', 'time', when_help) }}
                 {% if errors.get('scheduled_at') and not errors.get('time') %}aria-invalid="true"{% endif %}>
             {{ error_message('interview', 'time') }}
         </div>
 
-        <div class="auth-field">
-            <label for="interview-type">Type <span class="fs-sm">(required)</span></label>
-            <select id="interview-type" name="interview_type" required {{ error_attributes('interview', 'interview_type') }}>
-                {% if selected_type not in types %}
-                <option value="{{ selected_type or '' }}" selected disabled>{{ 'Unsupported selection: ' ~ selected_type if selected_type else 'Choose a type' }}</option>
-                {% endif %}
-                {% for value in types %}
-                <option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ value|capitalize }}</option>
-                {% endfor %}
+        <div class="field">
+            <label class="form-label" for="interview-type">Type{{ required_mark() }}</label>
+            <select class="form-control" id="interview-type" name="interview_type" required {{ error_attributes('interview', 'interview_type') }}>
+                {{ select_options(types, selected_type, 'Choose a type') }}
             </select>
             {{ error_message('interview', 'interview_type') }}
         </div>
 
-        <div class="auth-field">
-            <label for="interview-venue">Venue or link <span class="fs-sm">(optional)</span></label>
-            <input id="interview-venue" name="venue_or_link" type="text" maxlength="500" value="{{ form.get('venue_or_link') or '' }}"
-                {{ error_attributes('interview', 'venue_or_link') }}>
-            {{ error_message('interview', 'venue_or_link') }}
-        </div>
-
-        <div class="auth-field">
-            <label for="interview-notes">Notes <span class="fs-sm">(optional)</span></label>
-            <textarea id="interview-notes" name="notes" rows="5" {{ error_attributes('interview', 'notes') }}>{{ form.get('notes') or '' }}</textarea>
-            {{ error_message('interview', 'notes') }}
-        </div>
-
-        <div class="auth-field">
-            <label for="interview-outcome">Outcome</label>
-            <select id="interview-outcome" name="outcome" required {{ error_attributes('interview', 'outcome') }}>
-                {% if selected_outcome not in outcomes %}
-                <option value="{{ selected_outcome }}" selected disabled>{{ 'Unsupported selection: ' ~ selected_outcome if selected_outcome else 'Choose an outcome' }}</option>
-                {% endif %}
-                {% for value in outcomes %}
-                <option value="{{ value }}"{% if selected_outcome == value %} selected{% endif %}>{{ value }}</option>
-                {% endfor %}
+        <div class="field">
+            <label class="form-label" for="interview-outcome">Outcome{{ required_mark() }}</label>
+            <select class="form-control" id="interview-outcome" name="outcome" required {{ error_attributes('interview', 'outcome') }}>
+                {{ select_options(outcomes, selected_outcome, 'Choose an outcome') }}
             </select>
             {{ error_message('interview', 'outcome') }}
         </div>
 
-        <div class="d-flex flex-wrap gap-3 align-items-center">
-            <button type="submit" class="btn-solid theme-inverse"{% if not target or not token %} disabled{% endif %}>Save</button>
+        <div class="field wide">
+            <label class="form-label" for="interview-venue">Venue or link</label>
+            <input class="form-control" id="interview-venue" name="venue_or_link" type="text" maxlength="500" value="{{ form.get('venue_or_link') or '' }}"
+                {{ error_attributes('interview', 'venue_or_link') }}>
+            {{ error_message('interview', 'venue_or_link') }}
+        </div>
+
+        <div class="field wide">
+            <label class="form-label" for="interview-notes">Notes</label>
+            <textarea class="form-control" id="interview-notes" name="notes" rows="5" {{ error_attributes('interview', 'notes') }}>{{ form.get('notes') or '' }}</textarea>
+            {{ error_message('interview', 'notes') }}
+        </div>
+
+        <div class="form-actions wide">
+            <p class="fs-sm m-0 muted me-auto">Fields marked {{ required_mark() }} are required.</p>
             <a id="interview-cancel" class="btn-outline theme-inverse" href="{{ cancel_url|default(url_for('tracker'), true) }}">Cancel</a>
+            <button type="submit" class="btn-solid theme-success"{% if not target or not token %} disabled{% endif %}>Save</button>
         </div>
     </form>
 </section>

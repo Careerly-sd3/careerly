@@ -2,18 +2,16 @@
 {% from "_forms.html" import field with context %}
 {% block title %}Log in{% endblock %}
 
-{% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
-{% endblock %}
-
 {% block main %}
-<section class="auth-card m-auto">
-    <h1 class="fs-lg">Log in</h1>
-    <p class="auth-intro">Pick up where you left off.</p>
+<section class="sheet page-narrow sheet-centered" data-bs-theme="light">
+    <header>
+        <h1 class="fs-lg fw-bold mb-1">Log in</h1>
+        <p class="muted m-0">Pick up where you left off.</p>
+    </header>
 
     {# CAR-35: one general message for a wrong email or a wrong password #}
     {% if login_error %}
-    <div class="alert theme-danger" role="alert">{{ login_error }}</div>
+    <div class="alert theme-danger m-0" role="alert">{{ login_error }}</div>
     {% endif %}
 
     {# No action attribute: the form posts to the current address, so the ?next= part is kept #}
@@ -21,9 +19,9 @@
         {{ field("email", "Email", "email", "email", form.get("email", "")) }}
         {{ field("password", "Password", "password", "current-password") }}
 
-        <button type="submit" class="btn-solid theme-inverse">Log in</button>
+        <button type="submit" class="btn-solid theme-success">Log in</button>
     </form>
 
-    <p class="auth-switch">No account yet? <a href="{{ url_for('register') }}">Register</a></p>
+    <p class="text-center m-0">No account yet? <a href="{{ url_for('register') }}">Register</a></p>
 </section>
 {% endblock %}

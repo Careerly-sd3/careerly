@@ -8,6 +8,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import login_required
 from werkzeug.exceptions import NotFound
 
+from application_form import render_application_form
 from db import DatabaseError
 from services import ai_features, ai_jobs, ai_service, application_service, profile_service
 from services.auth_service import current_user_id
@@ -100,16 +101,8 @@ def delete_skill(skill_id):
 
 # ---------- Fill the application form from a job ad ----------
 
-def _render_create_form(form, *, suggested=(), prefill=None, prefill_error=None, status=200):
-    return render_template(
-        "applications/form.html", mode="create", form=form, errors={},
-        action_url=url_for("add_application"), cancel_url=url_for("tracker"),
-        statuses=application_service.STATUSES,
-        opportunity_types=application_service.OPPORTUNITY_TYPES,
-        work_types=application_service.WORK_TYPES,
-        suggested=sorted(suggested), prefill=prefill or {}, prefill_error=prefill_error,
-        ai_configured=ai_service.is_configured(),
-    ), status
+def _render_create_form(form, **options):
+    return render_application_form(mode="create", form=form, action_url=url_for("add_application"), **options)
 
 
 @bp.post("/applications/prefill")

@@ -4,7 +4,7 @@ Gemini is never called inside a database transaction: inputs are read first,
 then Gemini is called, then the result is saved in a new transaction.
 """
 from collections import defaultdict, deque
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 import threading
 import time
 from urllib.parse import urlsplit
@@ -235,13 +235,12 @@ def prep_fingerprint(job_ad, profile, interview_type):
 
 
 def next_interview(user_id, application_id, now):
-    """The application's next upcoming interview, else its latest past one, else None."""
-    own = [row for row in interview_service.list_interviews(user_id, cutoff=now)
-           if row["application_id"] == application_id]
-    upcoming = sorted((row for row in own if row["scheduled_at"] >= now), key=lambda row: row["scheduled_at"])
-    past = sorted((row for row in own if row["scheduled_at"] < now), key=lambda row: row["scheduled_at"],
-                  reverse=True)
-    return (upcoming or past or [None])[0]
+    """The application's next upcoming interview, else its latest past one, else None.
+
+    list_interviews already orders upcoming soonest first, then past newest first.
+    """
+    return next((row for row in interview_service.list_interviews(user_id, cutoff=now)
+                 if row["application_id"] == application_id), None)
 
 
 # ---------- CAR-84 and CAR-85: missing skills and match score ----------
@@ -361,13 +360,16 @@ def refresh_application(user_id, application_id, *, include_fit=True):
     The score runs first, so the questions can ask about the latest missing skills.
     include_fit=False makes only the questions (the Tracker shows nothing else).
     """
+    # One read is enough: a new match score does not change whether the questions are out of date
+    # (their fingerprint covers the advert, CV, skills and interview type, not the score).
+    page = insights(user_id, application_id)
     fit_problem = None
-    if include_fit and insights(user_id, application_id)["fit_needed"]:
+    if include_fit and page["fit_needed"]:
         try:
             analyse_fit(user_id, application_id)
         except MissingInputs as error:  # e.g. no clear requirements; the questions can still be made
             fit_problem = error
-    if insights(user_id, application_id)["prep_needed"]:
+    if page["prep_needed"]:
         prepare_interview(user_id, application_id)
     if fit_problem:
         raise fit_problem

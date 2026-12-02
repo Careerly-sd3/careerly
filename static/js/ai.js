@@ -9,15 +9,3 @@ document.querySelectorAll("form[data-ai-run]").forEach((form) => {
         button.textContent = "Working… this can take up to a minute";
     });
 });
-
-// CV field: show the chosen file's name in place of the hint.
-document.querySelectorAll("label.ai-file").forEach((field) => {
-    const input = field.querySelector("input[type=file]");
-    const name = field.querySelector("[data-file-name]");
-    const hint = name.textContent;
-    input.addEventListener("change", () => {
-        const file = input.files[0];
-        name.textContent = file ? file.name : hint;
-        name.classList.toggle("is-chosen", Boolean(file));
-    });
-});

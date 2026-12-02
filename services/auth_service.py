@@ -4,11 +4,11 @@ Reads roll back and close before subsequent writes. All operations refuse active
 legacy/ORM caller work without touching it. Routes receive the detached User
 adapter, never a mapped entity. No environment loading or schema creation.
 """
-from datetime import datetime
 import re
 
 from flask_login import UserMixin, current_user
 from sqlalchemy import select
+from sqlalchemy.orm import load_only
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import DatabaseError
@@ -30,17 +30,17 @@ class EmailAlreadyExists(Exception):
 
 
 class User(UserMixin):
-    """Plain Flask-Login adapter; retains no mapped entity or session."""
+    """Plain Flask-Login adapter; retains no mapped entity or session.
 
-    def __init__(self, id, name, email, password_hash, *, phone_number=None,
-                 created_at=None, cv_text=None):
+    Only what sign-in and the page header need: it is loaded on every request,
+    so the CV text and other profile columns stay out of it.
+    """
+
+    def __init__(self, id, name, email, password_hash):
         self.user_id = id
         self.name = name
         self.email = email
         self.password_hash = password_hash
-        self.phone_number = phone_number
-        self.created_at = created_at
-        self.cv_text = cv_text
 
     @property
     def id(self):
@@ -71,9 +71,11 @@ def normalise_email(email):
 
 
 def _adapter(record):
-    return User(id=record.user_id, name=record.name, email=record.email,
-                password_hash=record.password_hash, phone_number=record.phone_number,
-                created_at=record.created_at, cv_text=record.cv_text)
+    return User(id=record.user_id, name=record.name, email=record.email, password_hash=record.password_hash)
+
+
+# The columns the adapter holds; nothing else is read when a user is loaded.
+_USER_COLUMNS = load_only(UserRecord.user_id, UserRecord.name, UserRecord.email, UserRecord.password_hash)
 
 
 def _read_user(statement):
@@ -81,7 +83,7 @@ def _read_user(statement):
         read_only=True,
         error_message="Could not load the user account. Please try again later.",
     ) as session:
-        record = session.execute(statement).scalar_one_or_none()
+        record = session.execute(statement.options(_USER_COLUMNS)).scalar_one_or_none()
         result = None if record is None else _adapter(record)
     return result
 

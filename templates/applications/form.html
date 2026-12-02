@@ -1,5 +1,5 @@
 {% extends "template.html" %}
-{% from "_forms.html" import error_message, error_attributes with context %}
+{% from "_forms.html" import error_message, error_attributes, required_mark with context %}
 {#
 CAR-55 shared create and edit form for a job application (CAR-54).
 Context for routes:
@@ -27,36 +27,31 @@ Save stays disabled until a trusted action URL and token are supplied.
 {% block title %}{{ 'Edit application' if editing else 'Add application' }}{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ai.css') }}">
 {% endblock %}
 
-{% macro suggested_tag(name) -%}
-{% if name in suggested %}<span class="ai-suggested"><i class="bi bi-stars" aria-hidden="true"></i> AI suggestion</span>{% endif %}
-{%- endmacro %}
-
-{# Required fields get a star; screen readers use the input's `required` attribute. #}
 {% macro field_label(name, label, required=False) -%}
-<label for="application-{{ name }}">{{ label }}{% if required %}<span class="app-required" aria-hidden="true">*</span>{% endif %} {{ suggested_tag(name) }}</label>
+<label class="form-label" for="application-{{ name }}">{{ label }}{% if required %}{{ required_mark() }}{% endif %}
+    {%- if name in suggested %} <span class="ai-suggested"><i class="bi bi-stars" aria-hidden="true"></i> AI suggestion</span>{% endif %}</label>
 {%- endmacro %}
 
 {% macro text_field(name, label, type='text', required=False, maxlength=None, placeholder='', help='') -%}
 {% set help_id = 'application-' ~ name ~ '-help' if help else '' %}
-<div class="auth-field">
+<div class="field">
     {{ field_label(name, label, required) }}
-    <input id="application-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name) or '' }}"
+    <input class="form-control" id="application-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name) or '' }}"
         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}
         {{ error_attributes('application', name, help_id) }}>
-    {% if help %}<p id="{{ help_id }}" class="fs-sm m-0 ai-muted">{{ help }}</p>{% endif %}
+    {% if help %}<p id="{{ help_id }}" class="form-text">{{ help }}</p>{% endif %}
     {{ error_message('application', name) }}
 </div>
 {%- endmacro %}
 
 {# A saved value outside the allowed list (an older or hand-edited row) is shown, disabled, so it is never silently replaced #}
 {% macro select_field(name, label, values, selected, required=False, empty_label='') -%}
-<div class="auth-field">
+<div class="field">
     {{ field_label(name, label, required) }}
-    <select id="application-{{ name }}" name="{{ name }}"{% if required %} required{% endif %} {{ error_attributes('application', name) }}>
+    <select class="form-control" id="application-{{ name }}" name="{{ name }}"{% if required %} required{% endif %} {{ error_attributes('application', name) }}>
         {% if selected and selected not in values %}
         <option value="{{ selected }}" selected disabled>Unsupported selection: {{ selected }}</option>
         {% elif required and not selected %}
@@ -73,33 +68,32 @@ Save stays disabled until a trusted action URL and token are supplied.
 {%- endmacro %}
 
 {% block main %}
-<section class="ai-page d-flex flex-column gap-6">
+<section class="page d-flex flex-column gap-6">
     <h1 class="fs-xl fw-bold m-0">{{ 'Edit application' if editing else 'Add application' }}</h1>
 
     {% if not editing %}
-    <section class="ai-card ai-card-glass" aria-labelledby="prefill-heading">
+    <section class="sheet" data-bs-theme="light" aria-labelledby="prefill-heading">
         <h2 id="prefill-heading" class="fs-lg fw-bold m-0"><i class="bi bi-stars" aria-hidden="true"></i> Fill from a job ad</h2>
-        <p class="m-0 ai-muted">Give us the ad one way and we'll fill in the form for you to check. Nothing is saved until you press Save.</p>
-        {% if prefill_error %}<p id="prefill-error" class="auth-error" role="alert">{{ prefill_error }}</p>{% endif %}
+        <p class="m-0 muted">Give us the ad one way and we'll fill in the form for you to check. Nothing is saved until you press Save.</p>
+        {% if prefill_error %}<p id="prefill-error" class="field-error" role="alert">{{ prefill_error }}</p>{% endif %}
         {% if suggested %}<p class="ai-note m-0" role="status">We filled in the fields marked <i class="bi bi-stars" aria-hidden="true"></i> AI suggestion. Check them before saving.</p>{% endif %}
-        <form id="prefill-form" method="post" action="{{ url_for('ai.prefill_application') }}" enctype="multipart/form-data" class="app-form-grid" data-ai-run>
+        <form id="prefill-form" method="post" action="{{ url_for('ai.prefill_application') }}" enctype="multipart/form-data" class="form-grid" data-ai-run>
             {% if token %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endif %}
-            <div class="auth-field">
-                <label for="prefill-url">Job ad link</label>
-                <input id="prefill-url" name="prefill_url" type="url" maxlength="500" placeholder="https://" value="{{ prefill.get('prefill_url', '') }}" aria-describedby="prefill-url-help">
-                <p id="prefill-url-help" class="fs-sm m-0 ai-muted">Public pages only. LinkedIn and paywalled sites need a login, so use one of the other options for those.</p>
+            <div class="field">
+                <label class="form-label" for="prefill-url">Job ad link</label>
+                <input class="form-control" id="prefill-url" name="prefill_url" type="url" maxlength="500" placeholder="https://" value="{{ prefill.get('prefill_url', '') }}" aria-describedby="prefill-url-help">
+                <p id="prefill-url-help" class="form-text">Public pages only. LinkedIn and paywalled sites need a login, so use one of the other options for those.</p>
             </div>
-            <div class="auth-field">
-                <label for="prefill-file">Or upload the job page</label>
-                <input id="prefill-file" name="prefill_file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-describedby="prefill-file-help">
-                <p id="prefill-file-help" class="fs-sm m-0 ai-muted">Save the page as a PDF (Ctrl+P or Cmd+P, then Save as PDF) or take a screenshot. Up to 5 MB.</p>
+            <div class="field">
+                <label class="form-label" for="prefill-file">Or upload the job page</label>
+                <input class="form-control" id="prefill-file" name="prefill_file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-describedby="prefill-file-help">
+                <p id="prefill-file-help" class="form-text">Save the page as a PDF (Ctrl+P or Cmd+P, then Save as PDF) or take a screenshot. Up to 5 MB.</p>
             </div>
-            <div class="auth-field app-form-wide">
-                <label for="prefill-text">Or paste the job description</label>
-                <textarea id="prefill-text" name="prefill_text" rows="4" aria-describedby="prefill-text-help">{{ prefill.get('prefill_text', '') }}</textarea>
-                <p id="prefill-text-help" class="fs-sm m-0 visually-hidden">Paste the job advert text here.</p>
+            <div class="field wide">
+                <label class="form-label" for="prefill-text">Or paste the job description</label>
+                <textarea class="form-control" id="prefill-text" name="prefill_text" rows="4">{{ prefill.get('prefill_text', '') }}</textarea>
             </div>
-            <div class="app-form-wide d-flex flex-wrap gap-3 align-items-center">
+            <div class="form-actions wide">
                 <button type="submit" class="btn-outline theme-inverse"{% if not token or ai_configured is defined and not ai_configured %} disabled{% endif %}>
                     <i class="bi bi-stars" aria-hidden="true"></i> Fill from ad
                 </button>
@@ -110,16 +104,16 @@ Save stays disabled until a trusted action URL and token are supplied.
     </section>
     {% endif %}
 
-    <section class="ai-card ai-card-glass" aria-label="Application details">
+    <section class="sheet" data-bs-theme="light" aria-label="Application details">
         {% if editing and application is defined and application %}
-        <h2 class="fs-lg fw-bold mb-2"><i class="bi bi-briefcase" aria-hidden="true"></i> {{ application.job_title }} &middot; {{ application.company }}</h2>
+        <h2 class="fs-lg fw-bold m-0"><i class="bi bi-briefcase" aria-hidden="true"></i> {{ application.job_title }} &middot; {{ application.company }}</h2>
         {% endif %}
         {% if errors and not (errors|length == 1 and '_form' in errors) %}
         <div class="alert theme-danger m-0" role="alert">Please correct the highlighted fields.</div>
         {% endif %}
         {{ error_message('application', '_form') }}
 
-        <form id="application-form" method="post"{% if target %} action="{{ target }}"{% endif %} class="app-form-grid">
+        <form id="application-form" method="post"{% if target %} action="{{ target }}"{% endif %} class="form-grid">
             {% if token %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endif %}
             {{ text_field('company', 'Company', required=True, maxlength=150) }}
             {{ text_field('job_title', 'Job title', required=True, maxlength=150) }}
@@ -132,16 +126,16 @@ Save stays disabled until a trusted action URL and token are supplied.
             {{ text_field('closing_date', 'Closing date', type='date') }}
             {{ text_field('applied_at', 'Applied date', type='date', help='Leave empty while the status is Saved.') }}
 
-            <div class="auth-field app-form-wide">
-                <label for="application-job_ad_text">Job advert</label>
-                <textarea id="application-job_ad_text" name="job_ad_text" rows="8" {{ error_attributes('application', 'job_ad_text') }}>{{ form.get('job_ad_text') or '' }}</textarea>
+            <div class="field wide">
+                <label class="form-label" for="application-job_ad_text">Job advert</label>
+                <textarea class="form-control" id="application-job_ad_text" name="job_ad_text" rows="8" {{ error_attributes('application', 'job_ad_text') }}>{{ form.get('job_ad_text') or '' }}</textarea>
                 {{ error_message('application', 'job_ad_text') }}
             </div>
 
-            <div class="app-form-wide d-flex flex-wrap gap-3 align-items-center">
-                <p class="fs-sm m-0 ai-muted me-auto">Fields marked <span class="app-required" aria-hidden="true">*</span> are required.</p>
+            <div class="form-actions wide">
+                <p class="fs-sm m-0 muted me-auto">Fields marked {{ required_mark() }} are required.</p>
                 <a id="application-cancel" class="btn-outline theme-inverse" href="{{ cancel_url|default(url_for('tracker'), true) }}">Cancel</a>
-                <button type="submit" class="btn-solid theme-inverse"{% if not target or not token %} disabled{% endif %}>Save</button>
+                <button type="submit" class="btn-solid theme-success"{% if not target or not token %} disabled{% endif %}>Save</button>
             </div>
         </form>
     </section>

@@ -1,17 +1,54 @@
+/* ==========================================================================
+   Careerly: "Paper sheets" style.
+   The page is a dark desk (the background photo); every piece of content is a
+   white sheet on it. Bootstrap's components inside a sheet use its light theme,
+   so each sheet carries data-bs-theme="light".
+   Bootstrap 6 puts its CSS in @layer blocks, so these unlayered rules win.
+   ========================================================================== */
+
 :root {
     scrollbar-gutter: unset;
+
+    /* The desk */
+    --page-bg: #0a0f1a;
+    --accent-on-dark: #9ce9dc;
+
+    /* The sheets */
+    --sheet-bg: #ffffff;
+    --sheet-ink: #16181b;
+    --sheet-muted: #5c636b;
+    --sheet-border: #e3e5e8;
+    --sheet-border-strong: #c9ced4;
+    --sheet-inset: #f7f8f9;            /* panels inside a sheet */
+    --sheet-radius: 0.625rem;
+    --sheet-padding: 1.5rem;
+    --sheet-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+
+    /* Text colours that pass 4.5:1 on white */
+    --ink-success: #146c43;
+    --ink-danger: #b02a37;
+    --ink-warning: #694400;
+    --ink-info: #055160;
+
+    /* Focus ring: two tones so it shows on the desk and on a sheet */
+    --focus-ring-inner: var(--page-bg);
+    --focus-ring-outer: #ffffff;
 }
+
+/* ---------- Page frame ---------- */
 
 body {
     width: 100%;
     box-sizing: border-box;
     max-width: 1200px;
     min-height: 100vh;
-    background: url("../images/background.jpg") center / auto 100% no-repeat fixed;
+    /* The colour under the photo also gives contrast checkers the real page colour (A11Y-10). */
+    background: url("../images/background.jpg") center / auto 100% no-repeat fixed, var(--page-bg);
 }
 
-main > section {
-    margin-block: 5rem;
+/* Pages start right under the top bar; only pages with several sections space them out. */
+main > section + section {
+    margin-block-start: 5rem;
 }
 
 header {
@@ -24,17 +61,21 @@ body > main, body > header, body > footer {
     max-width: 100%;
 }
 
+/* Page widths: forms and reading pages stay narrow enough to scan. */
+.page        { width: min(100%, 56rem); margin-inline: auto; }
+.page-medium { width: min(100%, 42rem); }
+.page-narrow { width: min(100%, 26rem); }
+
+/* ---------- Header and footer ---------- */
+
 header .navbar {
     flex-wrap: wrap;
     min-width: 0;
 }
 
-header .navbar > *, .account-controls > * {
+header .navbar > * {
     min-width: 0;
     max-width: 100%;
-}
-
-.account-controls, #account-name {
     overflow-wrap: anywhere;
 }
 
@@ -43,27 +84,15 @@ header .navbar > *, .account-controls > * {
     max-width: 100%;
 }
 
-#nav-links > a:focus-visible .nav-option-text {
-    width: fit-content;
-}
-
-
-footer a {
-    color: white;
-}
-
-#nav-links > .btn-outline {
-    color: white;
-}
-
-#nav-links > .btn-outline:hover {
-    background-color: transparent;
-    color: white;
-}
-
 #nav-links > a {
     padding: var(--bs-btn-padding-y) 1.5rem;
     gap: 0;
+}
+
+#nav-links > .btn-outline,
+#nav-links > .btn-outline:hover {
+    background-color: transparent;
+    color: white;
 }
 
 #nav-links .nav-option-text {
@@ -71,8 +100,13 @@ footer a {
     overflow: hidden;
 }
 
-#nav-links > a:hover .nav-option-text {
+#nav-links > a:hover .nav-option-text,
+#nav-links > a:focus-visible .nav-option-text {
     width: fit-content;
+}
+
+footer a {
+    color: white;
 }
 
 #socials > a {
@@ -89,63 +123,191 @@ footer a {
     border-color: white;
 }
 
-.fg-turquoise {
-    color: #9ce9dc;
-}
-
-.ls-1 {
-    letter-spacing: 0.1rem;
-}
-
-.ls-n1 {
-    letter-spacing: -0.1rem;
-}
-
-.ls-n25 {
-    letter-spacing: -0.25rem;
-}
-
-.fs-2md {
-    font-size: 1.1rem;
-}
-
-.fs-3xs {
-    font-size: 0.65rem;
-}
-
-.fs-2xs {
-    font-size: 0.7rem;
-}
-
-.lh-1 {
-    line-height: 1;
-}
-
-.lh-18 {
-    line-height: 1.8;
-}
-
-.rounded-50 {
-    border-radius: 50px;
-}
-
 .anim {
     interpolate-size: allow-keywords !important;
     transition: 300ms !important;
 }
 
-@media (width < 768px) {
-    body { padding-inline: 1rem !important; }
-    #nav-links { flex-basis: 100%; gap: 0.25rem; }
-    #nav-links > a { padding-inline: 0.65rem; }
-    #nav-links .nav-option-text { width: auto; }
-    footer > .d-flex { flex-wrap: wrap; min-width: 0; }
-}
-@media (width < 576px) {
-    main > section { margin-block: 2rem; }
+/* ---------- Sheets ---------- */
+
+/* Every content surface looks the same: Bootstrap cards, table cards and our own sheets. */
+.sheet, .card, .table-card {
+    border-radius: var(--sheet-radius);
+    box-shadow: var(--sheet-shadow);
 }
 
-/* "How did it go?" popup (templates/_interview_results.html) */
+.sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding: var(--sheet-padding);
+    border: 1px solid var(--sheet-border);
+    background: var(--sheet-bg);
+    color: var(--sheet-ink);
+    overflow-wrap: anywhere;
+}
+
+.table-card {
+    background: var(--sheet-bg);
+    border-color: var(--sheet-border);
+}
+
+/* A centred single sheet (login, register, confirmations, the interview form). */
+.sheet-centered {
+    margin: auto;
+}
+
+/* A smaller panel inside a sheet (application details, interview notes). */
+.inset-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--sheet-border);
+    border-radius: 0.5rem;
+    background: var(--sheet-inset);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+/* Small uppercase heading over a panel or a dashboard card. */
+.panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--sheet-muted);
+}
+
+.muted { color: var(--sheet-muted); }
+
+/* Pages that sit straight on the desk use white headings and a softer intro line. */
+.page-intro { margin: 0; color: #d7dde2; }
+
+/* ---------- Form fields ----------
+   Inputs use Bootstrap's form-control / form-label / form-text. A .field groups one of them
+   with its help text and error. */
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.field .form-label { margin: 0; }
+.field .form-text  { margin: 0; }
+
+.required-mark {
+    margin-inline-start: 0.2rem;
+    color: var(--ink-danger);
+    font-weight: 600;
+}
+
+.field-error {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-danger);
+}
+
+.form-control[aria-invalid="true"] {
+    border-color: var(--ink-danger);
+}
+
+textarea.form-control { resize: vertical; }
+
+/* Bootstrap 6 alpha picks the white dropdown arrow for any select under the dark <html>,
+   even inside a light sheet; use the dark arrow there. */
+[data-bs-theme="light"] select.form-control {
+    background-image: var(--bs-control-select-bg);
+}
+
+/* Two columns on wide screens, one on narrow ones. */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+}
+
+.form-grid > .wide { grid-column: 1 / -1; }
+
+@media (max-width: 40rem) {
+    .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* One field and its button on a line (add a skill, upload a CV); the button lines up with the input. */
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.inline-form > .btn-solid,
+.inline-form > .btn-outline {
+    margin-block-start: calc(1.5em + 0.35rem);   /* the label's height plus the field gap */
+}
+
+/* The row of buttons at the bottom of a form. */
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+/* ---------- Status peaks (templates/_status_peaks.html): the tracker and its landing preview ---------- */
+
+.status-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 7rem));  /* small peaks, packed together */
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+/* Each tile is a small mountain peak: pastel fill, darker ridge line, count and label inside. */
+.status-tile {
+    --tile-fill: #cff4fc;
+    --tile-ridge: #6edff6;
+    --tile-text: #055160;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 3.5rem;
+    padding-block-end: 0.2rem;
+    text-align: center;
+    line-height: 1.2;
+    color: var(--tile-text);
+}
+
+.status-tile[data-status="Interview"] { --tile-fill: #fff3cd; --tile-ridge: #ffcd39; --tile-text: #664d03; }
+.status-tile[data-status="Offer"]     { --tile-fill: #d1e7dd; --tile-ridge: #75b798; --tile-text: #0a3622; }
+.status-tile[data-status="Rejected"]  { --tile-fill: #f8d7da; --tile-ridge: #ea868f; --tile-text: #58151c; }
+
+.status-tile-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.status-tile-fill  { fill: var(--tile-fill); fill-opacity: 0.85; }  /* a little see-through */
+.status-tile-ridge { fill: none; stroke: var(--tile-ridge); stroke-width: 2; stroke-linejoin: round; }
+
+/* ---------- "How did it go?" popup (templates/_interview_results.html) ---------- */
+
 .interview-result-popup {
     position: fixed;
     inset-inline-end: 1rem;
@@ -154,45 +316,51 @@ footer a {
     width: min(24rem, calc(100vw - 2rem));
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
-    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (width < 768px) {
+    body { padding-inline: 1rem !important; }
+    #nav-links { flex-basis: 100%; gap: 0.25rem; }
+    #nav-links > a { padding-inline: 0.65rem; }
+    #nav-links .nav-option-text { width: auto; }
+    footer > .d-flex { flex-wrap: wrap; min-width: 0; }
+}
+
+@media (width < 576px) {
+    main > section + section { margin-block-start: 2rem; }
+    .sheet { --sheet-padding: 1rem; }
 }
 
 /* ==========================================================================
-   CAR-167 Task 4 — Colour contrast fixes (WCAG AA)
-   Each ratio below is white text on the new background (or coloured text on
-   the subtle background shown in the comment), calculated with the WCAG
-   relative-luminance formula. Reverting a rule means deleting it; there are
-   no other rules in this file that reference these variables.
+   CAR-167 Task 4: colour contrast fixes (WCAG AA). Each ratio is the text
+   on its background, using the WCAG relative-luminance formula.
    ========================================================================== */
 
-/* A11Y-01 — Solid green button ("+ Add Application")
-   was #00b15a (2.82:1) → now #00843d (4.81:1) */
+/* A11Y-01: solid green button was #00b15a (2.82:1), now #00843d (4.81:1) */
 .btn-solid.theme-success { --bs-theme-bg: #00843d; }
 
-/* A11Y-05 — Solid red button ("Confirm delete", both delete pages)
-   was #e62845 (4.41:1) → now #dc2440 (4.81:1) */
+/* A11Y-05: solid red button was #e62845 (4.41:1), now #dc2440 (4.81:1) */
 .btn-solid.theme-danger { --bs-theme-bg: #dc2440; }
 
-/* A11Y-02 — Subtle blue: Applied status, AI insights link, info badges
-   text was #008ec4 on #cbf2ff (3.12:1) → now #055160 (7.52:1) */
+/* A11Y-02: subtle blue (Applied, AI insights, info badges) #008ec4 on #cbf2ff (3.12:1) → #055160 (7.52:1) */
 .btn-subtle.theme-info,
 .badge-subtle.theme-info,
 .status-select.theme-info select {
-    --bs-btn-color: #055160;
-    --bs-badge-color: #055160;
+    --bs-btn-color: var(--ink-info);
+    --bs-badge-color: var(--ink-info);
 }
 
-/* A11Y-03 — Subtle amber: Interview status
-   text was #a87700 on #fff6d3 (3.65:1) → now #694400 (7.98:1) */
+/* A11Y-03: subtle amber (Interview) #a87700 on #fff6d3 (3.65:1) → #694400 (7.98:1) */
 .btn-subtle.theme-warning,
 .badge-subtle.theme-warning,
 .status-select.theme-warning select {
-    --bs-btn-color: #694400;
-    --bs-badge-color: #694400;
+    --bs-btn-color: var(--ink-warning);
+    --bs-badge-color: var(--ink-warning);
 }
 
-/* A11Y-04 — Subtle green: Offer status, popup Offer button, success badge
-   text was #008c45 on #cff1dd (3.57:1) → now #16512b (7.69:1) */
+/* A11Y-04: subtle green (Offer, success badges) #008c45 on #cff1dd (3.57:1) → #16512b (7.69:1) */
 .btn-subtle.theme-success,
 .badge-subtle.theme-success,
 .status-select.theme-success select {
@@ -200,51 +368,16 @@ footer a {
     --bs-badge-color: #16512b;
 }
 
-/* Star on the tracker: was #d39e00 (2.42:1 against the dark page, needs 3:1
-   for a non-text icon) → now #9a6b00 (3.25:1). Hover is a little darker
-   rather than lighter, so the state change is still visible. */
-.star-toggle.is-starred { color: #9a6b00; }
-.star-toggle:hover      { color: #7d5600; }
-
-/* A11Y-10 — the body background is an image with no colour under it, so
-   Lighthouse measured every page's text against white. Add the dark page
-   colour underneath; the image is opaque, so nothing changes visually. */
-body { background-color: #0a0f1a; }
-
-/* Reading finding — the dashboard line chart's date labels used
-   fill="black" opacity="0.5" on a light card (~3.9:1). dashboard.html
-   will use this class instead. */
-.chart-axis-label { fill: #495057; opacity: 1; }
-
-/* Reading finding — dashboard empty-state text used opacity-50 and the stat
-   card labels used opacity-75, both of which dropped small text below
-   contrast. Neutralising the utilities here keeps the markup unchanged.
-   Memo: if a future page ever needs a genuinely faded element, use a
-   different class (e.g. .faded) rather than changing this rule. */
-.opacity-50 { opacity: 1 !important; }
-.opacity-75 { opacity: 1 !important; }
+/* The dashboard line chart's date labels (~3.9:1 before) */
+.chart-axis-label { fill: #495057; }
 
 /* ==========================================================================
-   CAR-167 Task 2 — Focus ring and skip link
-   One two-tone ring that shows on both the dark page and white cards.
+   CAR-167 Task 2: focus ring and skip link
    ========================================================================== */
 
-:root {
-    --focus-ring-inner: #0a0f1a;
-    --focus-ring-outer: #ffffff;
-}
-
-/* The global focus ring. Two tones so it's visible on any background. */
-:focus-visible {
-    outline: 3px solid var(--focus-ring-outer);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 3px var(--focus-ring-inner);
-}
-
-/* Buttons and inputs that have the framework's own ring — match the two-tone look. */
+:focus-visible,
 .btn:focus-visible,
 .form-control:focus-visible,
-.form-select:focus-visible,
 .status-select select:focus-visible,
 .interview-notes-toggle:focus-visible,
 .star-toggle:focus-visible {
@@ -261,7 +394,7 @@ body { background-color: #0a0f1a; }
     z-index: 1100;
     padding: 0.5rem 1rem;
     background: var(--focus-ring-outer);
-    color: #0a0f1a;
+    color: var(--page-bg);
     text-decoration: none;
     border-radius: 0 0 0.5rem 0;
     font-weight: 600;

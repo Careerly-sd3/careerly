@@ -6,9 +6,6 @@
 
 .applications-table {
     --details-gap: 0.75rem;
-    --details-border: #e6e8ec;
-    --details-surface: #fbfbfc;
-    --details-muted: #6b7280;
     --details-list-height: 12rem;  /* about six timeline lines before a panel scrolls */
 }
 
@@ -45,35 +42,7 @@
     .details-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* ---------- One panel ---------- */
-
-.details-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    min-width: 0;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid var(--details-border);
-    border-radius: 0.5rem;
-    background: var(--details-surface);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    overflow-wrap: anywhere;          /* long URLs and unbroken notes never widen the table */
-}
-
-.details-panel-title {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--details-muted);
-}
-
-.details-muted { color: var(--details-muted); margin: 0; }
+/* ---------- Inside a panel ---------- */
 
 /* Lists scroll inside their panel once they are long. */
 .details-list,
@@ -93,7 +62,7 @@
     column-gap: 0.5rem;
 }
 
-.details-facts dt { font-weight: 500; color: var(--details-muted); }
+.details-facts dt { font-weight: 500; color: var(--sheet-muted); }
 .details-facts dd { margin: 0; }
 
 /* ---------- Notes ---------- */
@@ -115,19 +84,9 @@
 
 .notes-input {
     flex: 1;
-    width: 100%;
     min-height: 7rem;
-    padding: 0.4rem 0.5rem;
-    border: 1px solid var(--details-border);
-    border-radius: 0.375rem;
-    background: #fff;
-    font: inherit;
-    resize: vertical;
 }
 
-.notes-input:focus-visible { outline: 2px solid #0d6efd; outline-offset: 1px; }
-
-.notes-error { margin: 0; color: #b02a37; }
 .notes-status:empty { display: none; }
 
 /* ---------- Interviews ---------- */
@@ -137,10 +96,10 @@
 .details-interview + .details-interview {
     margin-block-start: 0.5rem;
     padding-block-start: 0.5rem;
-    border-block-start: 1px solid var(--details-border);
+    border-block-start: 1px solid var(--sheet-border);
 }
 
-.details-interview.is-past time { color: var(--details-muted); }
+.details-interview.is-past time { color: var(--sheet-muted); }
 
 .details-note { margin: 0; white-space: pre-wrap; }
 
@@ -159,7 +118,7 @@
     inset-block: 0.55em;
     inset-inline-start: calc(0.375rem - 0.5px);
     width: 1px;
-    background: #dfe2e7;
+    background: var(--sheet-border);
 }
 
 .history-event {
@@ -175,14 +134,14 @@
     margin-block-start: 0.5em;  /* centred on the first line, even when the text wraps */
     width: 0.45rem;
     height: 0.45rem;
-    border: 1.5px solid #8a94a3;
+    border: 1.5px solid var(--sheet-muted);
     border-radius: 50%;
-    background: #8a94a3;
+    background: var(--sheet-muted);
 }
 
-.history-event.is-future .history-dot { background: var(--details-surface); }
+.history-event.is-future .history-dot { background: var(--sheet-inset); }
 
-.history-date { color: var(--details-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-date { color: var(--sheet-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- Phones: the panels hang under their card ---------- */
 

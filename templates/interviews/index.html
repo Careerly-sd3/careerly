@@ -28,16 +28,16 @@
 
 {% macro notes_panel(interview) -%}
 {% set id = interview.interview_id %}
-<form class="interview-notes-editor" id="notes-panel-{{ id }}" hidden method="post" action="{{ url_for('save_interview_notes', interview_id=id) }}" data-interview-id="{{ id }}" aria-labelledby="notes-label-{{ id }}">
+<form class="interview-notes-editor inset-panel" id="notes-panel-{{ id }}" hidden method="post" action="{{ url_for('save_interview_notes', interview_id=id) }}" data-interview-id="{{ id }}" aria-labelledby="notes-label-{{ id }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <p class="notes-panel-heading"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Notes</p>
+    <p class="panel-title"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Notes</p>
     <label id="notes-label-{{ id }}" class="visually-hidden" for="interview-notes-{{ id }}">Notes for {{ interview.job_title }} at {{ interview.company }}</label>
     <div class="notes-view-mode" data-notes-view>
         <div class="notes-read-text" data-notes-text>{{ interview.notes if interview.notes else 'No notes yet.' }}</div>
         <div><button type="button" class="btn btn-subtle btn-sm theme-secondary notes-edit" data-notes-edit><i class="bi bi-pencil" aria-hidden="true"></i> Edit notes</button></div>
     </div>
     <div class="notes-edit-mode" data-notes-editor hidden>
-        <textarea id="interview-notes-{{ id }}" name="notes" rows="5" placeholder="Add notes..." aria-describedby="notes-status-{{ id }}">
+        <textarea class="form-control" id="interview-notes-{{ id }}" name="notes" rows="5" placeholder="Add notes..." aria-describedby="notes-status-{{ id }}">
 {{ interview.notes or '' }}</textarea>
         <div class="d-flex gap-2">
             <button type="submit" class="btn btn-solid btn-sm theme-success notes-save" data-notes-save aria-label="Save notes" disabled>Save</button>
@@ -49,8 +49,11 @@
 {%- endmacro %}
 
 {% block main %}
-<section id="interviews" class="tracker interviews-page d-flex flex-column gap-6" aria-labelledby="interviews-heading">
-    <h1 id="interviews-heading" class="fs-2xl fw-bold mb-0">Interviews</h1>
+<section id="interviews" class="tracker d-flex flex-column gap-6" aria-labelledby="interviews-heading">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <h1 id="interviews-heading" class="fs-2xl fw-bold mb-0">Interviews</h1>
+        <a class="btn btn-solid btn-lg theme-success" href="{{ url_for('choose_interview_application') }}">+ Add interview</a>
+    </div>
     <div class="table-card interviews-card" data-bs-theme="light">
         <div class="table-responsive" role="region" aria-label="Interviews table" tabindex="0">
             <table id="interviews-table" class="table table-hover interviews-table">

@@ -9,22 +9,17 @@ Careerly is a small Flask web app for a career-focused landing page / dashboard.
 
 ## Run locally
 
-1. Create and activate a virtual environment
-   ```bash
-   python -m venv .venv
-   .venv/scripts/activate
-   ```
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Duplicate .env.example, rename to .env and fill all required fields.
-   A private, non-empty `SECRET_KEY` is required for startup; no fallback is provided.
-4. Start the app:
-   ```bash
-   flask run --debug
-   ```
-5. Open http://127.0.0.1:5000
+Follow the [CAR-77 VS Code demonstration guide](docs/local-demo.md) to set up
+Python 3.13, dependencies, and a private MySQL configuration. From the repo root
+in the VS Code PowerShell terminal, start Flask with:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app:app --no-debug run --host 127.0.0.1 --port 5000
+```
+
+Open <http://127.0.0.1:5000>. Press Ctrl+C in the terminal to stop Flask.
+Local Flask uses the MySQL and optional Gemini settings you provide. For an
+isolated demo, configure a local TLS MySQL instance and leave Gemini unset.
 
 ## Automated tests
 

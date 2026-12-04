@@ -2,7 +2,6 @@
 from datetime import date, datetime, timedelta
 import json
 import re
-from unittest.mock import patch
 
 from flask import template_rendered
 import pytest
@@ -91,7 +90,7 @@ def test_required_fields_retain_input_and_do_not_write(owner_client, csrf_token,
         })
         assert response.status_code == 400
         for field, message in errors.items():
-            assert f'id="application-{field}-error" class="auth-error">'.encode() + message in response.data
+            assert f'id="application-{field}-error" class="field-error">'.encode() + message in response.data
         assert b'value="Retained synthetic location"' in response.data
         assert b"Synthetic advert" in response.data
         assert rows(flask_app, JobApplication) == original_apps
@@ -269,18 +268,16 @@ def test_dashboard_computes_owner_statistics_and_zero_case(owner_client, flask_a
 
     empty_client = flask_app.test_client()
     login(empty_client, other)
-    with patch.object(dashboard_service, "datetime", wraps=datetime) as calendar_clock:
-        calendar_clock.now.return_value = NOW
-        empty = dashboard_context(flask_app, empty_client)
-        with flask_app.app_context():
-            foreign = application_service.create_application(
-                other.user_id, company="Foreign company", job_title="Foreign role",
-                opportunity_type="internship", status="Offer", work_type="onsite", applied_at="2026-07-08",
-            )
-            interview_service.create_interview(
-                other.user_id, foreign["application_id"], scheduled_at=NOW, interview_type="technical",
-            )
-        data = dashboard_context(flask_app, owner_client)
+    empty = dashboard_context(flask_app, empty_client)
+    with flask_app.app_context():
+        foreign = application_service.create_application(
+            other.user_id, company="Foreign company", job_title="Foreign role",
+            opportunity_type="internship", status="Offer", work_type="onsite", applied_at="2026-07-08",
+        )
+        interview_service.create_interview(
+            other.user_id, foreign["application_id"], scheduled_at=NOW, interview_type="technical",
+        )
+    data = dashboard_context(flask_app, owner_client)
 
     assert [empty[key] for key in ("total_applications", "total_interviews", "offers", "offer_rate")] == [0, 0, 0, 0]
     assert empty["response_rate"] == {"responded": 0, "total": 0, "rate": 0}
@@ -302,7 +299,10 @@ def test_dashboard_computes_owner_statistics_and_zero_case(owner_client, flask_a
     assert {row["work_type"]: row["cnt"] for row in data["work_type_breakdown"]} == {
         "Unspecified": 2, "remote": 2, "hybrid": 2,
     }
-    assert data["apps_per_week"] == [{"yw": 202628, "week_start": date(2026, 7, 6), "cnt": 3}]
+    assert data["apps_per_week"] == [
+        {"week_start": date(2026, 4, 20) + timedelta(weeks=week), "cnt": 3 if week == 11 else 0}
+        for week in range(12)
+    ]
     assert [row["application_id"] for row in data["recent_applications"]] == ids[::-1]
     assert [row["interview_id"] for row in data["upcoming"]] == [upcoming]
     assert data["upcoming"][0]["scheduled_at"].date() == date(2026, 7, 10)

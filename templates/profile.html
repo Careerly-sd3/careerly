@@ -1,11 +1,11 @@
 {% extends "template.html" %}
 {#
 The user's CV and skills.
-Context: profile {cv_text, skills}, ai_configured, errors, skill_form (the skill typed before a failed add).
+Context: profile {cv_text, skills}, cv_name (guessed from the CV, or None), cv_saved_text (date, or None),
+ai_configured, errors, skill_form (the skill typed before a failed add).
 #}
 {% block title %}Profile{% endblock %}
 {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/ai.css') }}">
 {% endblock %}
 
@@ -14,23 +14,23 @@ Context: profile {cv_text, skills}, ai_configured, errors, skill_form (the skill
 {% block head %}{% if reading_cv %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
 
 {% block main %}
-<section class="ai-page d-flex flex-column gap-6">
+<section class="page d-flex flex-column gap-6">
     <header class="d-flex flex-column gap-2">
         <h1 class="fs-xl fw-bold m-0">Your profile</h1>
-        <p class="m-0 ai-muted">Your CV and skills power the match score, missing skills and interview prep on each application.</p>
+        <p class="page-intro">Your CV and skills power the match score, missing skills and interview prep on each application.</p>
     </header>
 
     {% if not ai_configured %}
     <div class="alert theme-warning m-0">AI features are not set up yet. Add GEMINI_API_KEY to the .env file and restart the app. You can still add skills by hand.</div>
     {% endif %}
 
-    <section class="ai-card" aria-labelledby="cv-heading">
+    <section class="sheet" data-bs-theme="light" aria-labelledby="cv-heading">
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-3">
-            <h2 id="cv-heading" class="fs-lg fw-bold m-0"><i class="bi bi-file-earmark-person" aria-hidden="true"></i> CV</h2>
+            <h2 id="cv-heading" class="fs-lg fw-bold m-0"><i class="bi bi-file-earmark-person" aria-hidden="true"></i> {{ cv_name or 'CV' }}</h2>
             {% if profile.cv_text %}
-            <span class="ai-pill ai-pill-good"><i class="bi bi-check2" aria-hidden="true"></i> Saved</span>
+            <span class="badge badge-subtle theme-success"><i class="bi bi-check2" aria-hidden="true"></i> Saved{% if cv_saved_text %} {{ cv_saved_text }}{% endif %}</span>
             {% else %}
-            <span class="ai-pill">Not uploaded</span>
+            <span class="badge badge-subtle theme-secondary">Not uploaded</span>
             {% endif %}
         </div>
 
@@ -38,48 +38,56 @@ Context: profile {cv_text, skills}, ai_configured, errors, skill_form (the skill
         <p class="ai-note m-0" role="status"><i class="bi bi-hourglass-split" aria-hidden="true"></i>
             Reading your CV… Your skills will appear below in a moment. You can keep using Careerly meanwhile.</p>
         {% elif cv_job and cv_job.state == 'failed' %}
-        <p class="auth-error m-0" role="alert">Couldn't read your CV: {{ cv_job.message }}</p>
+        <p class="field-error" role="alert">Couldn't read your CV: {{ cv_job.message }}</p>
         {% elif cv_job and cv_job.state == 'done' %}
         <p class="ai-note m-0" role="status"><i class="bi bi-check2" aria-hidden="true"></i> {{ cv_job.message }}</p>
         {% endif %}
 
-        {% if profile.cv_text %}
-        <details class="ai-cv-text">
-            <summary>Show the text we read from your CV</summary>
-            <pre>{{ profile.cv_text }}</pre>
-        </details>
-        {% endif %}
-
         {% if not reading_cv %}
-        <form method="post" action="{{ url_for('ai.upload_cv') }}" enctype="multipart/form-data" class="d-flex flex-column gap-3">
+        <form method="post" action="{{ url_for('ai.upload_cv') }}" enctype="multipart/form-data" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="auth-field">
-                <label for="cv-file">{{ 'Replace your CV' if profile.cv_text else 'Upload your CV' }} <span class="fs-sm">(PDF, up to 5 MB)</span></label>
-                <input id="cv-file" name="cv" type="file" accept="application/pdf" required aria-describedby="cv-privacy">
+            <div class="field flex-grow-1">
+                <label class="form-label" for="cv-file">Choose your CV</label>
+                <input class="form-control" id="cv-file" name="cv" type="file" accept="application/pdf" required aria-describedby="cv-file-help">
+                <p id="cv-file-help" class="form-text">PDF, up to 5 MB.</p>
             </div>
-            <p id="cv-privacy" class="fs-sm m-0 ai-muted">
-                Your CV is sent to Google Gemini to read the text and skills. We save the text and skills, not the file.
-                Uploading a new CV replaces the skills found in the old one; skills you added yourself stay.
-            </p>
-            <button type="submit" class="btn-solid theme-inverse align-self-start"{% if not ai_configured %} disabled{% endif %}>
+            <button type="submit" class="btn-solid theme-success"{% if not ai_configured %} disabled{% endif %}>
                 <i class="bi bi-upload" aria-hidden="true"></i> {{ 'Replace CV' if profile.cv_text else 'Upload CV' }}
             </button>
         </form>
         {% endif %}
+
+        <div class="d-flex flex-column gap-2">
+            {% if profile.cv_text %}
+            <details class="ai-details">
+                <summary>Show the text we read from your CV</summary>
+                <pre class="ai-cv-text">{{ profile.cv_text }}</pre>
+            </details>
+            {% endif %}
+            <details class="ai-details">
+                <summary>How we process your CV</summary>
+                <ul class="m-0 mt-2 ps-4 d-flex flex-column gap-1 fs-sm">
+                    <li>Your CV is sent to Google Gemini to read the text and skills.</li>
+                    <li>We save the text and skills, not the file.</li>
+                    <li>Uploading a new CV replaces the skills found in the old one; skills you added yourself stay.</li>
+                </ul>
+            </details>
+        </div>
     </section>
 
-    <section class="ai-card" aria-labelledby="skills-heading">
+    <section class="sheet" data-bs-theme="light" aria-labelledby="skills-heading">
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-3">
             <h2 id="skills-heading" class="fs-lg fw-bold m-0"><i class="bi bi-tools" aria-hidden="true"></i> Skills</h2>
-            <span class="ai-muted fs-sm">{{ profile.skills|length }} skill{{ '' if profile.skills|length == 1 else 's' }}</span>
+            <span class="muted fs-sm">{{ profile.skills|length }} skill{{ '' if profile.skills|length == 1 else 's' }}</span>
         </div>
 
         {% if profile.skills %}
         <ul class="ai-skill-list list-unstyled m-0" aria-label="Your skills">
             {% for skill in profile.skills %}
+            {% set source_text = 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' %}
             <li class="ai-skill">
                 <span>{{ skill.skill_name }}</span>
-                <span class="ai-skill-source"><span aria-hidden="true" title="{{ 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' }}">{{ 'CV' if skill.source == 'ai_extracted' else 'You' }}</span><span class="visually-hidden">{{ 'Found in your CV' if skill.source == 'ai_extracted' else 'Added by you' }}</span></span>
+                <span class="ai-skill-source"><span aria-hidden="true" title="{{ source_text }}">{{ 'CV' if skill.source == 'ai_extracted' else 'You' }}</span><span class="visually-hidden">{{ source_text }}</span></span>
                 <form method="post" action="{{ url_for('ai.delete_skill', skill_id=skill.user_skill_id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="ai-skill-remove" aria-label="Remove {{ skill.skill_name }}" title="Remove"><i class="bi bi-x" aria-hidden="true"></i></button>
@@ -88,16 +96,16 @@ Context: profile {cv_text, skills}, ai_configured, errors, skill_form (the skill
             {% endfor %}
         </ul>
         {% else %}
-        <p class="m-0 ai-muted">No skills yet. Upload your CV, or add skills below.</p>
+        <p class="m-0 muted">No skills yet. Upload your CV, or add skills below.</p>
         {% endif %}
 
-        <form method="post" action="{{ url_for('ai.add_skill') }}" class="ai-inline-form">
+        <form method="post" action="{{ url_for('ai.add_skill') }}" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="auth-field flex-grow-1">
-                <label for="skill-name">Add a skill</label>
-                <input id="skill-name" name="skill_name" maxlength="100" required value="{{ skill_form }}" placeholder="e.g. Python"
+            <div class="field flex-grow-1">
+                <label class="form-label" for="skill-name">Add a skill</label>
+                <input class="form-control" id="skill-name" name="skill_name" maxlength="100" required value="{{ skill_form }}" placeholder="e.g. Python"
                     {% if errors.get('skill_name') %}aria-invalid="true" aria-describedby="skill-name-error"{% endif %}>
-                {% if errors.get('skill_name') %}<p id="skill-name-error" class="auth-error">{{ errors.skill_name }}</p>{% endif %}
+                {% if errors.get('skill_name') %}<p id="skill-name-error" class="field-error">{{ errors.skill_name }}</p>{% endif %}
             </div>
             <button type="submit" class="btn-outline theme-inverse"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add</button>
         </form>

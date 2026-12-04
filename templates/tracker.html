@@ -6,6 +6,7 @@
 {# The Details / Notes / Interviews / History panels under each row (CAR-63) #}
 {% from "tracker/_details.html" import date_text, details_row, notes_form %}
 {% from "_interview_results.html" import awaiting_results_banner with context %}
+{% from "_status_peaks.html" import status_peaks %}
 
 {# The status is a dropdown styled like the row's buttons. It belongs to the row's hidden status form
    below the table: tracker.js saves it in the background (without JavaScript the form posts). #}
@@ -117,35 +118,17 @@
         <h2 class="visually-hidden">Applications</h2>
         <a class="btn btn-solid btn-lg theme-success" href="{{ url_for('add_application') }}">+ Add Application</a>
 
-        {# Each count sits inside a small mountain peak. The ridge is drawn on a 100 x 50 box
-           (y = 50 is the ground); every peak stays high over the middle, where the text is. #}
-        {% set peak_ridges = {
-            'Applied':   '0,50 14,36 30,16 50,6 70,14 84,30 100,50',
-            'Interview': '0,50 12,34 28,12 40,18 56,8 72,16 86,32 100,50',
-            'Offer':     '0,50 16,32 30,14 42,18 54,4 68,16 84,26 100,50',
-            'Rejected':  '0,50 14,38 30,18 46,14 60,18 74,2 86,22 100,50',
-        } %}
-        <ul class="status-tiles list-unstyled mb-0">
-            {% for status, count in status_counts.items() %}
-            {% set ridge = peak_ridges.get(status, peak_ridges['Applied']) %}
-            <li class="status-tile" data-status="{{ status }}">
-                <svg class="status-tile-art" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <polygon class="status-tile-fill" points="{{ ridge }}" />
-                    <polyline class="status-tile-ridge" points="{{ ridge }}" vector-effect="non-scaling-stroke" />
-                </svg>
-                <div class="status-tile-count fs-sm fw-semibold">{{ count }}</div>
-                <div class="fs-xs">{{ status }}</div>
-            </li>
-            {% endfor %}
-        </ul>
+        {{ status_peaks(status_counts) }}
     </div>
 
-    {# The table's headings Company, Role and Status are dropdown filters (one GET form, so the address can be bookmarked) #}
+    {# The table's headings Company, Role and Status are dropdown filters (one GET form, so the address can be bookmarked).
+       Choosing a value applies it at once; with the keyboard, the arrows only browse and Enter or leaving the
+       dropdown applies (tracker.js), so the page never reloads mid-choice (WCAG 3.2.2, CAR-167). #}
     {% if total_applications %}
     {% macro filter_heading(name, label, all_label, options, selected) -%}
     <label class="filter-head{% if selected %} is-active{% endif %}">
         {{ label }} <i class="bi bi-chevron-down fs-xs" aria-hidden="true"></i>
-        <select name="{{ name }}" aria-label="Filter by {{ label|lower }}">
+        <select name="{{ name }}" aria-label="Filter by {{ label|lower }}" data-auto-submit>
             <option value="">{{ all_label }}</option>
             {% for option in options %}
             <option value="{{ option }}"{% if option == selected %} selected{% endif %}>{{ option }}</option>
@@ -156,7 +139,7 @@
 
     <form method="get" action="{{ url_for('tracker') }}">
         {# Applications table: a fixed box about 6 rows tall, then it scrolls (cards on phones) #}
-        <div class="table-card applications-card mb-0" data-bs-theme="light">
+        <div class="table-card mb-0" data-bs-theme="light">
             <div class="table-responsive applications-scroll visible-scroll overflow-y-auto" role="region" aria-label="Applications table" tabindex="0">
                 <table id="applications-table" class="table table-hover applications-table">
                     <caption class="visually-hidden">Your job applications</caption>
@@ -179,7 +162,10 @@
                                 <div class="d-flex align-items-center justify-content-between gap-3">
                                     <span class="actions-head-label">Actions</span>
                                     <div class="d-flex align-items-center gap-2">
-                                        <button type="submit" class="btn btn-solid btn-sm theme-inverse">Apply filters</button>
+                                        {# Without JavaScript the filters cannot apply themselves #}
+                                        <noscript>
+                                            <button type="submit" class="btn btn-solid btn-sm theme-inverse">Apply filters</button>
+                                        </noscript>
                                         {% if status or company or role or starred %}
                                         <a href="{{ url_for('tracker') }}" class="clear-filters fs-sm fw-medium">
                                             <i class="bi bi-x-lg" aria-hidden="true"></i> Clear filters

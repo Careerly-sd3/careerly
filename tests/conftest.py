@@ -56,6 +56,7 @@ def flask_app(mysql_server, monkeypatch):
     username = f"test_{suffix[:24]}"
     password = uuid4().hex
     schema_created = user_created = False
+    app = None
     try:
         with verified_admin(options, identity) as admin, admin.cursor() as cursor:
             cursor.execute(f"CREATE DATABASE `{schema}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
@@ -88,6 +89,11 @@ def flask_app(mysql_server, monkeypatch):
         monkeypatch.setitem(app.config, "TESTING", True)
         yield app
     finally:
+        # A checked-in ORM connection still belongs to this test's schema.
+        if app is not None:
+            engine = app.extensions.pop("careerly_orm_engine", None)
+            if engine is not None:
+                engine.dispose()
         if schema_created:
             with verified_admin(options, identity) as admin, admin.cursor() as cursor:
                 try:

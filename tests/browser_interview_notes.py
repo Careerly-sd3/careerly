@@ -36,7 +36,7 @@ with sync_playwright() as p:
         assert page.evaluate("getComputedStyle(document.body).rowGap === '28px'")
         row = page.locator('tr[data-interview-id="901"]')
         other = page.locator('tr[data-interview-id="903"]')
-        panel = row.locator('.interview-notes-editor')
+        panel = page.locator('#notes-panel-901')  # its own full-width row under the interview
         def geometry():
             return page.evaluate('''() => { const left = document.querySelector('#interviews-table').getBoundingClientRect().x; return ({table: document.querySelector('#interviews-table').getBoundingClientRect().width,
                 cells: [...document.querySelector('tr[data-interview-id="901"]').children].map(e => [e.getBoundingClientRect().x-left,e.getBoundingClientRect().width]),
@@ -54,66 +54,66 @@ with sync_playwright() as p:
         row.locator('summary').click()
         assert geometry() == before, (width, 'expanded geometry')
         assert other.bounding_box()['height'] == other_height
-        assert row.bounding_box()['height'] > old_height
-        assert 180 <= panel.bounding_box()['height'] <= 230
+        assert row.bounding_box()['height'] == old_height  # the panel opens in the row below
+        assert panel.is_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         page.evaluate('window.scrollTo(0, 200)')
         assert panel.is_visible()
-        row.locator('[data-notes-edit]').click()
+        panel.locator('[data-notes-edit]').click()
         assert geometry() == before
-        textarea = row.locator('textarea')
+        textarea = panel.locator('textarea')
         assert 110 <= textarea.bounding_box()['height'] <= 140
         textarea.fill('discard')
-        row.locator('[data-notes-cancel]').click()
-        assert row.locator('[data-notes-text]').inner_text() == 'Short note\nSecond line'
-        row.locator('[data-notes-edit]').click()
+        panel.locator('[data-notes-cancel]').click()
+        assert panel.locator('[data-notes-text]').inner_text() == 'Short note\nSecond line'
+        panel.locator('[data-notes-edit]').click()
         textarea.fill('Saved\n' + 'Long line\n' * 80)
         calls = []
         def save(route):
             calls.append(route.request.post_data)
             route.fulfill(json={'ok': True, 'interview_id': 901, 'notes': 'Saved\n' + 'Long line\n' * 80})
         page.route('**/interviews/901/notes', save)
-        row.locator('[data-notes-save]').click()
+        panel.locator('[data-notes-save]').click()
         page.wait_for_function("document.querySelector('[data-notes-text]').textContent.startsWith('Saved')")
         assert len(calls) == 1
         assert geometry() == before
-        assert row.locator('[data-notes-text]').evaluate('(e) => e.scrollHeight > e.clientHeight')
-        row.locator('[data-notes-edit]').click()
+        assert panel.locator('[data-notes-text]').evaluate('(e) => e.scrollHeight > e.clientHeight')
+        panel.locator('[data-notes-edit]').click()
         textarea.fill('failed draft')
         page.unroute('**/interviews/901/notes')
         page.route('**/interviews/901/notes', lambda route: route.fulfill(status=503, json={'ok': False}))
-        row.locator('[data-notes-save]').click()
+        panel.locator('[data-notes-save]').click()
         page.wait_for_function("document.querySelector('[role=status]').dataset.state === 'error'")
         assert textarea.input_value() == 'failed draft'
         row.locator('summary').click()
         row.locator('summary').click()
-        assert row.locator('[data-notes-view]').is_visible()
+        assert panel.locator('[data-notes-view]').is_visible()
         assert geometry() == before
         # A pending request cannot be duplicated; closing does not let its reply
         # reopen the panel or overwrite a newly selected row.
-        row.locator('[data-notes-edit]').click()
+        panel.locator('[data-notes-edit]').click()
         textarea.fill('pending save')
         page.unroute('**/interviews/901/notes')
         pending = []
         page.route('**/interviews/901/notes', lambda route: pending.append(route))
-        row.locator('[data-notes-save]').click()
+        panel.locator('[data-notes-save]').click()
         page.wait_for_timeout(50)
-        row.locator('form').evaluate('(e) => { e.requestSubmit(); e.requestSubmit(); }')
+        panel.evaluate('(e) => { e.requestSubmit(); e.requestSubmit(); }')
         page.wait_for_timeout(50)
         assert len(pending) == 1
-        assert row.locator('[data-notes-save]').is_disabled()
+        assert panel.locator('[data-notes-save]').is_disabled()
         row.locator('summary').click()
         other.locator('summary').click()
         pending[0].fulfill(json={'ok': True, 'interview_id': 901, 'notes': 'pending save'})
         page.wait_for_function("!document.querySelector('.interview-notes-editor').hasAttribute('aria-busy')")
         assert not panel.is_visible()
-        assert other.locator('.interview-notes-editor').is_visible()
+        assert page.locator('#notes-panel-903').is_visible()
         row.locator('summary').focus()
         page.keyboard.press('Enter')
         assert panel.is_visible()
         page.keyboard.press('Tab')
-        assert row.locator('[data-notes-edit]').evaluate('(e) => e === document.activeElement')
-        assert row.locator('[data-notes-text]').inner_text() == 'pending save'
+        assert panel.locator('[data-notes-edit]').evaluate('(e) => e === document.activeElement')
+        assert panel.locator('[data-notes-text]').inner_text() == 'pending save'
         page.keyboard.press('Escape')
         assert not panel.is_visible()
         for action in row.locator('[data-col="actions"] a').all():

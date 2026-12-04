@@ -1,0 +1,40 @@
+{% extends "template.html" %}
+{#
+First step of '+ Add interview' on the Interviews page: choose which application the interview is for.
+Context: applications - the user's own applications (application_id, job_title, company).
+The form is a plain GET back to this page; the route sends the choice on to the usual add form.
+#}
+{% block title %}Add interview{% endblock %}
+
+{% block main %}
+<section class="sheet page-narrow sheet-centered" data-bs-theme="light">
+    <header>
+        <h1 class="fs-lg fw-bold mb-1">Add interview</h1>
+        <p class="muted m-0">Choose the application the interview is for.</p>
+    </header>
+
+    {% if applications %}
+    <form method="get" action="{{ url_for('choose_interview_application') }}" class="d-flex flex-column gap-5">
+        <div class="field">
+            <label class="form-label" for="interview-application">Application</label>
+            <select class="form-control" id="interview-application" name="application_id" required>
+                <option value="" selected disabled>Choose an application</option>
+                {% for application in applications %}
+                <option value="{{ application.application_id }}">{{ application.job_title }} · {{ application.company }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-actions justify-content-end">
+            <a class="btn-outline theme-inverse" href="{{ url_for('interviews') }}">Cancel</a>
+            <button type="submit" class="btn-solid theme-success">Continue</button>
+        </div>
+    </form>
+    {% else %}
+    <p class="m-0">An interview belongs to an application, and you haven't added one yet.</p>
+    <div class="form-actions">
+        <a class="btn-solid theme-success" href="{{ url_for('add_application') }}">+ Add Application</a>
+        <a class="btn-outline theme-inverse" href="{{ url_for('interviews') }}">Cancel</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -76,12 +76,48 @@ function fillEmptyRows(scrollArea) {
     }
 }
 
-// 4. Filter auto-submit: only the star checkbox keeps it now (see D2-b).
-document.querySelectorAll("[data-auto-submit]").forEach((select) => {
-    select.addEventListener("change", () => select.form.requestSubmit());
+// 4. Filters apply themselves: the star checkbox and the Company / Role / Status dropdowns.
+// A mouse or touch choice applies at once. With the keyboard, some browsers fire "change" on
+// every arrow press of a closed dropdown, so the arrows only browse; Enter or leaving the
+// dropdown applies the choice. That keeps WCAG 3.2.2 (no page reload while choosing, CAR-167).
+const BROWSING_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+document.querySelectorAll("[data-auto-submit]").forEach((field) => {
+    const apply = () => field.form.requestSubmit();
+
+    if (field.tagName !== "SELECT") {
+        field.addEventListener("change", apply);
+        return;
+    }
+
+    let browsing = false;   // a keyboard change that has not been applied yet
+    let changedByKeyboard = false;
+
+    field.addEventListener("keydown", (event) => {
+        if (BROWSING_KEYS.has(event.key) || event.key.length === 1) {
+            changedByKeyboard = true;   // arrows and type-to-find select an option
+        } else if (event.key === "Enter" && browsing) {
+            event.preventDefault();
+            browsing = false;
+            apply();
+        }
+    });
+    field.addEventListener("change", () => {
+        if (changedByKeyboard) {
+            browsing = true;
+        } else {
+            apply();
+        }
+        changedByKeyboard = false;
+    });
+    field.addEventListener("blur", () => {
+        if (!browsing) return;
+        browsing = false;
+        apply();
+    });
 });
 
-// When the page loads with a query string (i.e. just after Apply filters), move focus
+// When the page loads with a query string (i.e. just after a filter was applied), move focus
 // to the results table so keyboard users land where the update happened.
 if (window.location.search && document.getElementById("applications-table")) {
     const table = document.getElementById("applications-table");

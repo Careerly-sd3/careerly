@@ -5,144 +5,108 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}" />
 {% endblock %}
 
-{% block main %}
-<section class="d-grid grid-cols-2 w-100 align-items-center gap-12">
-    <div class="d-grid gap-8">
-        <div class="d-flex align-items-center gap-4 py-3 px-5 border rounded-50 bg-muted-inverse bg-10">
-            <span class="eyebrow-dot"></span>
-            <span class="ls-1 fg-turquoise fs-xs fw-bold">YOUR NEXT MOVE STARTS HERE</span>
+{% from "_status_peaks.html" import status_peaks %}
+
+{# A simple picture of the tracker: its status peaks standing on one sheet of applications.
+   It is decorative, so it is hidden from screen readers and nothing in it is focusable. #}
+{% macro tracker_preview() -%}
+{% set rows = [
+    dict(company='Northstar Technologies', role='Software Engineer', status='Interview', starred=true),
+    dict(company='Forma Studio', role='Product Designer', status='Applied'),
+    dict(company='Orbit Labs', role='Data Analyst', status='Offer', starred=true),
+    dict(company='Brightline', role='Graduate Developer', status='Applied'),
+] %}
+{% set counts = {} %}
+{% for status in ('Applied', 'Interview', 'Offer', 'Rejected') %}
+{% set _ = counts.update({status: rows|selectattr('status', 'equalto', status)|list|length}) %}
+{% endfor %}
+<div class="tracker-preview" aria-hidden="true">
+    {{ status_peaks(counts) }}
+    <div class="sheet tracker-preview-sheet" data-bs-theme="light">
+        <div class="d-flex justify-content-between align-items-center">
+            <strong class="fs-md">Job Applications</strong>
+            <span class="muted fs-xs">{{ rows|length }} tracked</span>
         </div>
-        <h1 class="fs-6xl fw-bold ls-n25">Make your job search work for you.</h1>
-        <p class="fg-1 fs-2md lh-18 mb-3">
+        <ul class="list-unstyled m-0">
+            {% for row in rows %}
+            <li class="tracker-preview-row">
+                <i class="bi {{ 'bi-star-fill is-starred' if row.starred else 'bi-star' }} tracker-preview-star"></i>
+                <div class="flex-grow-1">
+                    <strong class="d-block">{{ row.role }}</strong>
+                    <span class="muted fs-xs">{{ row.company }}</span>
+                </div>
+                <span class="badge badge-subtle theme-{{ status_themes[row.status] }}">{{ row.status }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="sheet tracker-preview-note" data-bs-theme="light">
+        <i class="bi bi-check2-circle landing-icon fs-lg"></i>
+        <div>
+            <strong class="d-block">Stay organised</strong>
+            <span class="muted fs-sm">Keep every next step in sight</span>
+        </div>
+    </div>
+</div>
+{%- endmacro %}
+
+{% block main %}
+<section class="landing-hero">
+    <div class="d-grid gap-8">
+        <p class="landing-eyebrow m-0"><span class="eyebrow-dot" aria-hidden="true"></span> Your next move starts here</p>
+        <h1 class="landing-title fw-bold m-0">Make your job search work for you.</h1>
+        <p class="landing-lede m-0">
             Discover opportunities, organise your applications and
             stay on top of every interview and deadline.
-            Everything you need for your job search, all in one place.
         </p>
-        <div class="d-flex gap-5">
-            <a href="{{ url_for('register') }}"
-                class="btn-solid theme-inverse py-5 px-7 gap-4 rounded-7 fw-bold hover-lift anim">
-                Get started
-                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+        <div class="d-flex flex-wrap gap-5">
+            <a href="{{ url_for('register') }}" class="btn-solid btn-lg theme-success gap-4 fw-bold">
+                Get started <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
             </a>
-            <a href="{{ url_for('login') }}"
-                class="btn-outline theme-inverse py-5 px-7 gap-4 rounded-7 fw-bold hover-lift anim">
-                Log in
-                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            <a href="{{ url_for('login') }}" class="btn-outline btn-lg theme-inverse gap-4 fw-bold">
+                Log in <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </div>
-        <div class="d-flex gap-3 fs-sm fg-1">
-            <i class="bi bi-check-circle fg-turquoise" aria-hidden="true"></i>
-            A simpler way to manage your career journey
-        </div>
     </div>
-    <div class="position-relative p-6">
-        <div class="dashboard-preview">
-            <div class="d-flex justify-content-between px-6 align-items-center border-bottom">
-                <strong class="fw-semibold">Careerly</strong>
-                <i class="bi bi-three-dots fg-3 fs-3xl" aria-hidden="true"></i>
-            </div>
-            <div class="p-7">
-                <span class="fg-1 fs-3xs fw-bold ls-1 mb-1">YOUR WORKSPACE</span>
-                <h2 class="fs-md fw-bold mb-7">Application overview</h2>
 
-                {% set preview_stats = [
-                ('08', 'Applications', 'bi-briefcase'),
-                ('03', 'Interviews', 'bi-calendar-event'),
-                ('02', 'Offers', 'bi-trophy')
-                ] %}
-
-                <div class="d-grid grid-cols-3 mb-8 gap-4">
-                    {% for count, label, icon in preview_stats %}
-                    <div class="d-grid p-5 gap-2 rounded-7 border bg-muted-inverse bg-10">
-                        <i class="bi {{ icon }} mb-2 fs-2md fg-turquoise" aria-hidden="true"></i>
-                        <strong class="fs-xl lh-1">{{ count }}</strong>
-                        <span class="fs-xs fg-1">{{ label }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-                <div class="d-flex align-items-center justify-content-between mb-4">
-                    <strong class="small">Recent applications</strong>
-                    <span class="fs-xs fg-turquoise">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
-                </div>
-
-                {% set preview_applications = [
-                ('bi-code-slash', 'Software Engineer', 'Northstar Technologies', 'Interview', 'bg-muted-accent'),
-                ('bi-palette', 'Product Designer', 'Forma Studio', 'Applied', 'bg-muted-primary'),
-                ('bi-bar-chart', 'Data Analyst', 'Orbit Labs', 'In review', 'bg-muted-warning')
-                ] %}
-
-                <div class="d-grid">
-                    {% for icon, role, company, status, bg in preview_applications %}
-                    <div class="d-flex gap-4 align-items-center border-top py-4">
-                        <i class="bi {{ icon }} d-flex p-3 border rounded-6 fg-turquoise bg-muted-inverse bg-10" aria-hidden="true"></i>
-                        <div class="d-grid flex-grow-1 gap-1">
-                            <strong class="fs-xs fw-semibold">{{ role }}</strong>
-                            <span class="fg-1 fs-2xs">{{ company }}</span>
-                        </div>
-                        <span class="fw-semibold fs-3xs rounded-4 px-3 py-1 {{ bg }}">{{ status }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <div class="floating-card">
-            <i class="bi bi-check2-circle d-flex p-3 rounded-6 fs-lg bg-success bg-30 fg-turquoise" aria-hidden="true"></i>
-            <div class="d-grid gap-1">
-                <strong class="small">Stay organised</strong>
-                <span class="fs-2xs fg-1">Keep every next step in sight</span>
-            </div>
-        </div>
-    </div>
+    {{ tracker_preview() }}
 </section>
 
 <section class="landing-features">
-    <span class="ls-1 fg-turquoise fs-xs fw-bold">WHAT YOU CAN DO</span>
-    <h2 class="my-5 fs-4xl ls-n1">Your job search. One organised place.</h2>
-    <span class="fg-1 mb-12">Spend less time keeping track of things and more time moving your career forward.</span>
+    <header class="text-center d-grid gap-3">
+        <p class="landing-eyebrow mx-auto m-0">What you can do</p>
+        <h2 class="landing-heading m-0">Your job search. One organised place.</h2>
+        <p class="landing-lede m-0">Spend less time keeping track of things and more time moving your career forward.</p>
+    </header>
 
     {% set feature_cards = [
-    ('bi-card-checklist', 'Track applications', 'Keep all your applications organised. Follow their progress, update
-    statuses and never lose track of an opportunity.', 'Stay in control'),
-    ('bi-binoculars', 'Discover opportunities', 'Explore job opportunities and use search and filters to find positions
-    that match what you are looking for.', 'Find your next role'),
-    ('bi-calendar2-check', 'Manage interviews', 'Keep interview dates, important deadlines and follow-ups organised so
-    you are always ready for your next step.', 'Stay prepared')
+    ('bi-card-checklist', 'Track applications', 'Keep all your applications organised. Follow their progress, update statuses and never lose track of an opportunity.', 'Stay in control'),
+    ('bi-calendar2-check', 'Manage interviews', 'Keep interview dates, important deadlines and follow-ups organised so you are always ready for your next step.', 'Stay prepared')
     ] %}
 
-    <div class="d-grid grid-cols-3 gap-7">
+    <div class="landing-feature-grid">
         {% for icon, title, description, link in feature_cards %}
-        <article class="feature-card">
-            <div class="feature-icon">
-                <i class="bi {{ icon }} fg-turquoise" aria-hidden="true"></i>
-            </div>
-            <h3 class="mb-4 fw-bold fs-5">{{ title }}</h3>
-            <small class="mb-7 fg-2 lh-18">{{ description }}</small>
-            <a href="{{ url_for('register') }}" class="d-flex align-items-center gap-3 fg-turquoise small fw-semibold">
-                {{ link }}
-                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        <article class="sheet feature-card" data-bs-theme="light">
+            <i class="bi {{ icon }} landing-icon fs-xl" aria-hidden="true"></i>
+            <h3 class="fs-lg fw-bold m-0">{{ title }}</h3>
+            <p class="muted m-0">{{ description }}</p>
+            <a href="{{ url_for('register') }}" class="feature-link mt-auto">
+                {{ link }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </article>
         {% endfor %}
     </div>
 </section>
 
-<section class="landing-cta">
-    <div class="d-grid w-75 gap-5">
-        <span class="ls-1 fg-turquoise fs-xs fw-bold">TAKE THE NEXT STEP</span>
-        <h2 class="fs-4xl ls-n1">Ready to organise your job search?</h2>
-        <span class="fg-1 mb-4">Bring your opportunities, applications and interviews together with Careerly.</span>
-
-        <a href="{{ url_for('register') }}" class="btn-solid theme-inverse w-fit py-5 px-7 gap-4 rounded-7 fw-bold">
-            Create your account
-            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+<section class="sheet landing-cta" data-bs-theme="light">
+    <div class="d-grid gap-4">
+        <h2 class="landing-heading m-0">Ready to organise your job search?</h2>
+        <p class="muted m-0">Bring your opportunities, applications and interviews together with Careerly.</p>
+        <a href="{{ url_for('register') }}" class="btn-solid btn-lg theme-success w-fit gap-4 fw-bold">
+            Create your account <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
         </a>
-
     </div>
-
-    <div class="cta-decoration">
-        <i class="bi bi-rocket-takeoff" aria-hidden="true"></i>
-    </div>
-
+    <i class="bi bi-rocket-takeoff cta-decoration" aria-hidden="true"></i>
 </section>
 {% endblock %}

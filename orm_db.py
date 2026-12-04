@@ -6,9 +6,19 @@ import mysql.connector
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError, DBAPIError
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import QueuePool
 
 from db import DatabaseError, create_verified_connection
+
+
+# Each new connection costs ~1 s (remote TLS handshake plus verification), so
+# verified connections are pooled and reused. Every connection is still built
+# by _orm_connection, so the TLS/database checks run once per physical connection.
+POOL_SIZE = 5
+POOL_MAX_OVERFLOW = 5
+POOL_TIMEOUT_SECONDS = 10
+# Recycle before typical cloud idle/NAT timeouts drop the connection.
+POOL_RECYCLE_SECONDS = 280
 
 
 class TransactionConflict(DatabaseError):
@@ -43,7 +53,11 @@ def get_engine():
     engine = current_app.extensions.get("careerly_orm_engine")
     if engine is None:
         engine = create_engine(
-            "mysql+mysqlconnector://", creator=_orm_connection, poolclass=NullPool,
+            "mysql+mysqlconnector://", creator=_orm_connection, poolclass=QueuePool,
+            pool_size=POOL_SIZE, max_overflow=POOL_MAX_OVERFLOW,
+            pool_timeout=POOL_TIMEOUT_SECONDS, pool_recycle=POOL_RECYCLE_SECONDS,
+            # Checks a reused connection is alive; returned ones are rolled back.
+            pool_pre_ping=True, pool_reset_on_return="rollback",
             echo=False, hide_parameters=True,
             logging_name="careerly", pool_logging_name="careerly",
         )

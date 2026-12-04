@@ -8,10 +8,13 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import login_required
 from werkzeug.exceptions import NotFound
 
+from application_form import render_application_form
 from db import DatabaseError
 from services import ai_features, ai_jobs, ai_service, application_service, profile_service
 from services.auth_service import current_user_id
 from services.csrf import csrf_protect
+from services.interview_time import utc_to_dublin
+from tracker_data import DISPLAY_DATE
 
 bp = Blueprint("ai", __name__)
 
@@ -37,7 +40,11 @@ def profile_missing(error):
 
 def _render_profile(*, errors=None, skill_form="", status=200):
     user_id = current_user_id()
-    return render_template("profile.html", profile=profile_service.get_profile(user_id),
+    profile = profile_service.get_profile(user_id)
+    saved_at = profile_service.cv_saved_at(profile["skills"]) if profile["cv_text"] else None
+    return render_template("profile.html", profile=profile,
+                           cv_name=profile_service.cv_owner_name(profile["cv_text"]),
+                           cv_saved_text=utc_to_dublin(saved_at).strftime(DISPLAY_DATE) if saved_at else None,
                            cv_job=ai_jobs.status(ai_features.cv_job_key(user_id)),
                            ai_configured=ai_service.is_configured(),
                            errors=errors or {}, skill_form=skill_form), status
@@ -94,16 +101,8 @@ def delete_skill(skill_id):
 
 # ---------- Fill the application form from a job ad ----------
 
-def _render_create_form(form, *, suggested=(), prefill=None, prefill_error=None, status=200):
-    return render_template(
-        "applications/form.html", mode="create", form=form, errors={},
-        action_url=url_for("add_application"), cancel_url=url_for("tracker"),
-        statuses=application_service.STATUSES,
-        opportunity_types=application_service.OPPORTUNITY_TYPES,
-        work_types=application_service.WORK_TYPES,
-        suggested=sorted(suggested), prefill=prefill or {}, prefill_error=prefill_error,
-        ai_configured=ai_service.is_configured(),
-    ), status
+def _render_create_form(form, **options):
+    return render_application_form(mode="create", form=form, action_url=url_for("add_application"), **options)
 
 
 @bp.post("/applications/prefill")

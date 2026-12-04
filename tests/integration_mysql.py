@@ -263,6 +263,7 @@ def main():
                             c.execute('SET SESSION innodb_lock_wait_timeout=1')
                             c.close()
                         event.listen(engine, 'connect', timeout_setup)
+                        engine.dispose()  # Pooled connections predate the listener; force a fresh one.
                         try:
                             try:
                                 service.update_notes(1, 1, 'blocked')
@@ -272,6 +273,7 @@ def main():
                                 raise AssertionError('Lock was not respected')
                         finally:
                             event.remove(engine, 'connect', timeout_setup)
+                            engine.dispose()  # Never return the short lock-timeout session to the pool.
                     locker.rollback()
                     lock_cursor.close()
                 check(row(1)['notes'] == 'new notes', 'FOR UPDATE contention refuses competing write safely')
@@ -283,6 +285,7 @@ def main():
                     engine = orm_db.get_engine()
                 def record_connection(connection, record):
                     connection_ids.append(connection.connection_id)
+                engine.dispose()  # Start from an empty pool so every new connection is recorded.
                 event.listen(engine, 'connect', record_connection)
                 try:
                     with app.app_context():
@@ -290,16 +293,18 @@ def main():
                         registered = auth.create_user(form)
                         check(registered.user_id > 2 and registered.get_id() == str(registered.id), 'registration uses generated persisted identity')
                         check(registered.email == 'cafeorm@example.invalid' and registered.name == 'Synthetic Auth User', 'registration preserves email/name normalisation')
-                        check(registered.created_at.tzinfo is None and registered.created_at.microsecond == 0, 'registration created_at is naive UTC at second precision')
                         check(not g.get('orm_operation_active', False), 'registration commits/closes and releases ownership')
+                        with orm_db.operation_session(read_only=True) as session:
+                            created_at = session.get(UserRecord, registered.user_id).created_at
+                        check(created_at.tzinfo is None and created_at.microsecond == 0, 'persisted registration created_at is naive UTC at second precision')
                     with app.app_context():
                         logged_in = auth.authenticate(form['email'], form['password'])
-                        check(logged_in is not None and logged_in.user_id == registered.user_id, 'login persists across a separate connection')
+                        check(logged_in is not None and logged_in.user_id == registered.user_id, 'login persists across a separate operation')
                         check(auth.authenticate(form['email'], 'wrong-password') is None, 'incorrect password is rejected')
                         check(auth.authenticate('absent-auth@example.invalid', form['password']) is None, 'unknown user is rejected')
                     with app.app_context():
                         loaded = auth.get_user_by_id(registered.get_id())
-                        check(loaded is not None and loaded.user_id == registered.user_id, 'session identity reload persists across a separate connection')
+                        check(loaded is not None and loaded.user_id == registered.user_id, 'session identity reload persists across a separate operation')
                         check(auth.email_exists('CAF\u00c9ORM@example.invalid'), 'email lookup respects database accent/case collation')
                         check('email' in auth.validate_registration(form | {'confirm_password': form['password']}), 'duplicate precheck reports existing email')
                         try:
@@ -309,7 +314,7 @@ def main():
                         else:
                             raise AssertionError('Duplicate insert was not translated')
                         check(auth.get_user_by_id(registered.id).password_hash == registered.password_hash, 'duplicate insert rollback preserves existing account/hash')
-                    check(len(set(connection_ids)) >= 3, 'authentication operations use distinct physical connections')
+                    check(len(connection_ids) == 1, 'sequential authentication operations reuse one pooled connection')
                     historic = generate_password_hash(form['password'], method='pbkdf2:sha256:1000')
                     with app.app_context():
                         with orm_db.operation_session() as session:

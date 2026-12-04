@@ -151,6 +151,23 @@ def get_owned_application(user_id, application_id):
     return result
 
 
+def list_owned_applications(user_id):
+    """The user's applications an interview can be added to, by company then role.
+
+    Each row: application_id, job_title, company. Ownership is checked again by the add form.
+    """
+    _validate_id(user_id, "user_id")
+    statement = (select(JobApplication.application_id, JobApplication.job_title,
+                        Company.name.label("company"))
+                 .select_from(JobApplication)
+                 .join(Company, Company.company_id == JobApplication.company_id)
+                 .where(JobApplication.user_id == user_id)
+                 .order_by(Company.name, JobApplication.job_title, JobApplication.application_id))
+    with operation_session(read_only=True, error_message="Could not load your applications.") as session:
+        rows = [dict(row) for row in session.execute(statement).mappings().all()]
+    return rows
+
+
 def _list_statement(user_id, cutoff):
     cutoff_param = bindparam("cutoff", cutoff)
     upcoming = Interview.scheduled_at >= cutoff_param

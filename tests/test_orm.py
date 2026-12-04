@@ -11,7 +11,7 @@ from flask import Flask, g
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects import mysql
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import QueuePool
 
 import db
 import models
@@ -70,7 +70,10 @@ class MappingTests(unittest.TestCase):
             runpy.run_path(str(Path(models.__file__)))
             with Flask(__name__).app_context():
                 engine = orm_db.get_engine()
-                self.assertIsInstance(engine.pool, NullPool)
+                self.assertIsInstance(engine.pool, QueuePool)
+                self.assertTrue(engine.pool._pre_ping)
+                self.assertEqual(engine.pool._recycle, orm_db.POOL_RECYCLE_SECONDS)
+                self.assertEqual(engine.pool.size(), orm_db.POOL_SIZE)
                 self.assertTrue(engine.hide_parameters)
                 self.assertFalse(engine.echo)
                 self.assertTrue(engine.logger.disabled)
@@ -193,7 +196,7 @@ class NotesTests(unittest.TestCase):
         session = MagicMock()
         session.execute.return_value.scalar_one_or_none.return_value = identity
         @contextmanager
-        def operation():
+        def operation(*, read_only=False, error_message=None):  # the real operation_session's signature
             yield session
         patcher = patch('services.application_service.operation_session', operation)
         patcher.start()

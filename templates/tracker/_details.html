@@ -17,8 +17,8 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
 
 {# One panel: a titled section; the title is what screen readers announce for it. #}
 {% macro panel(application, name, title, icon) -%}
-<section class="details-panel details-panel-{{ name }}" aria-labelledby="details-{{ application.application_id }}-{{ name }}">
-    <h3 id="details-{{ application.application_id }}-{{ name }}" class="details-panel-title"><i class="bi {{ icon }}" aria-hidden="true"></i>{{ title }}</h3>
+<section class="details-panel inset-panel details-panel-{{ name }}" aria-labelledby="details-{{ application.application_id }}-{{ name }}">
+    <h3 id="details-{{ application.application_id }}-{{ name }}" class="panel-title"><i class="bi {{ icon }}" aria-hidden="true"></i>{{ title }}</h3>
     {{ caller() }}
 </section>
 {%- endmacro %}
@@ -38,7 +38,7 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
     {% endif %}
 </dl>
 {% else %}
-<p class="details-muted">No extra details saved yet.</p>
+<p class="muted m-0">No extra details saved yet.</p>
 {% endif %}
 {% endcall %}
 {%- endmacro %}
@@ -49,7 +49,7 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
 {% call panel(application, 'notes', 'Notes', 'bi-journal-text') %}
 <div class="notes-view" data-notes-view>
     <p class="notes-text" data-notes-text{% if not application.notes %} hidden{% endif %}>{{ application.notes }}</p>
-    <p class="details-muted" data-notes-empty{% if application.notes %} hidden{% endif %}>No notes yet.</p>
+    <p class="muted m-0" data-notes-empty{% if application.notes %} hidden{% endif %}>No notes yet.</p>
     <button type="button" class="btn btn-subtle btn-sm theme-secondary" aria-controls="notes-editor-{{ id }}" aria-expanded="false" data-notes-edit>
         <i class="bi bi-pencil" aria-hidden="true"></i> Edit notes
     </button>
@@ -58,14 +58,14 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" form="notes-form-{{ id }}">
     <label class="visually-hidden" for="notes-input-{{ id }}">Notes for the {{ application.company }} application</label>
     {# Left empty on purpose: tracker.js copies the saved notes in when Edit is pressed, so each note is sent once. #}
-    <textarea id="notes-input-{{ id }}" class="notes-input" name="notes" form="notes-form-{{ id }}" aria-describedby="notes-error-{{ id }}"></textarea>
-    <p id="notes-error-{{ id }}" class="notes-error" role="alert" data-notes-error hidden></p>
+    <textarea id="notes-input-{{ id }}" class="form-control notes-input" name="notes" form="notes-form-{{ id }}" aria-describedby="notes-error-{{ id }}"></textarea>
+    <p id="notes-error-{{ id }}" class="field-error" role="alert" data-notes-error hidden></p>
     <div class="d-flex gap-2">
         <button type="submit" class="btn btn-solid btn-sm theme-success" form="notes-form-{{ id }}" data-notes-save>Save</button>
         <button type="button" class="btn btn-subtle btn-sm theme-secondary" data-notes-cancel>Cancel</button>
     </div>
 </div>
-<p class="details-muted notes-status" role="status" aria-live="polite" data-notes-status></p>
+<p class="muted m-0 notes-status" role="status" aria-live="polite" data-notes-status></p>
 {% endcall %}
 {%- endmacro %}
 
@@ -79,7 +79,7 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
             <time class="fw-medium" datetime="{{ interview.scheduled_at.isoformat() }}">{{ date_text(interview.scheduled_at) }}, {{ interview.scheduled_at.strftime('%I:%M %p').lstrip('0') }}</time>
             <span class="badge badge-subtle theme-{{ outcome_themes.get(interview.outcome, 'secondary') }}">{{ interview.outcome }}</span>
         </div>
-        <div class="details-muted">
+        <div class="muted m-0">
             {{ interview.interview_type|capitalize }}
             {%- if interview.venue_or_link %} · {% if interview.location_url %}{{ external_link(interview.location_url, interview.location_label) }}{% else %}{{ interview.location_label }}{% endif %}{% endif %}
         </div>
@@ -88,7 +88,7 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
     {% endfor %}
 </ol>
 {% else %}
-<p class="details-muted">No interviews yet.</p>
+<p class="muted m-0">No interviews yet.</p>
 {% endif %}
 {% endcall %}
 {%- endmacro %}
@@ -102,12 +102,12 @@ All text is auto-escaped; links are only ever the http(s) URLs tracker_data has 
     <li class="history-event{% if event.is_future %} is-future{% endif %}">
         <span class="history-dot" aria-hidden="true"></span>
         <time class="history-date" datetime="{{ event.date.isoformat() }}">{{ date_text(event.date) }}</time>
-        <span>{{ event.label }}{% if event.detail %} · {{ event.detail }}{% endif %}{% if event.is_upcoming %} <span class="details-muted">(upcoming)</span>{% endif %}</span>
+        <span>{{ event.label }}{% if event.detail %} · {{ event.detail }}{% endif %}{% if event.is_upcoming %} <span class="muted">(upcoming)</span>{% endif %}</span>
     </li>
     {% endfor %}
 </ol>
 {% else %}
-<p class="details-muted">No dates recorded for this application yet.</p>
+<p class="muted m-0">No dates recorded for this application yet.</p>
 {% endif %}
 {% endcall %}
 {%- endmacro %}

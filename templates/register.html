@@ -2,14 +2,12 @@
 {% from "_forms.html" import field with context %}
 {% block title %}Register{% endblock %}
 
-{% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
-{% endblock %}
-
 {% block main %}
-<section class="auth-card m-auto">
-    <h1 class="fs-lg">Create your account</h1>
-    <p class="auth-intro">Keep every internship and graduate job application in one place.</p>
+<section class="sheet page-narrow sheet-centered" data-bs-theme="light">
+    <header>
+        <h1 class="fs-lg fw-bold mb-1">Create your account</h1>
+        <p class="muted m-0">Keep every internship and graduate job application in one place.</p>
+    </header>
 
     <form method="post" action="{{ url_for('register') }}" class="d-flex flex-column gap-5">
         {{ field("name", "Name", "text", "name", form.get("name", ""), 'maxlength="100"') }}
@@ -17,9 +15,9 @@
         {{ field("password", "Password", "password", "new-password", "", 'minlength="8"') }}
         {{ field("confirm_password", "Confirm password", "password", "new-password") }}
 
-        <button type="submit" class="btn-solid theme-inverse">Create account</button>
+        <button type="submit" class="btn-solid theme-success">Create account</button>
     </form>
 
-    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    <p class="text-center m-0">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
 </section>
 {% endblock %}

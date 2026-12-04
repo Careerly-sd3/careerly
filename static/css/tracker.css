@@ -3,24 +3,6 @@
     container: tracker / inline-size;
 }
 
-/* Only the standalone listing: replace body gap + section margin with 28px. */
-body:has(> main > .interviews-page) {
-    row-gap: 1.75rem !important;
-}
-main > .interviews-page {
-    margin-block-start: 0;
-}
-/* Keep the shared gap-12 (3rem) separation before the footer unchanged. */
-body:has(> main > .interviews-page) > footer {
-    margin-block-start: calc(3rem - 1.75rem);
-}
-
-/* The tracker starts right under the navbar: the body's gap-12 (3rem) is enough space,
-   so drop the extra 5rem every page section gets on top (style.css: main > section). */
-main > .tracker {
-    margin-block-start: 0;
-}
-
 /* ---------- Header: title, Add button, status tiles ---------- */
 
 .tracker-header {
@@ -35,52 +17,12 @@ main > .tracker {
 .tracker > .tracker-header { margin-block-end: -1.25rem; }
 
 .tracker-header > h1     { grid-area: title; }
-.tracker-header > button { grid-area: add; }
+.tracker-header > .btn   { grid-area: add; }
 .status-tiles            { grid-area: tiles; }
-
-.status-tiles {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 7rem));  /* small peaks, packed together */
-    justify-content: center;
-    gap: 0.5rem;
-}
 
 @container tracker (width < 340px) {
     .status-tiles { grid-template-columns: repeat(2, minmax(0, 7rem)); }
 }
-
-/* Each tile is a small mountain peak: pastel fill, darker ridge line, count and label inside. */
-.status-tile {
-    --tile-fill: #cff4fc;
-    --tile-ridge: #6edff6;
-    --tile-text: #055160;
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 3.5rem;
-    padding-block-end: 0.2rem;
-    text-align: center;
-    line-height: 1.2;
-    color: var(--tile-text);
-}
-
-.status-tile[data-status="Interview"] { --tile-fill: #fff3cd; --tile-ridge: #ffcd39; --tile-text: #664d03; }
-.status-tile[data-status="Offer"]     { --tile-fill: #d1e7dd; --tile-ridge: #75b798; --tile-text: #0a3622; }
-.status-tile[data-status="Rejected"]  { --tile-fill: #f8d7da; --tile-ridge: #ea868f; --tile-text: #58151c; }
-
-.status-tile-art {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.status-tile-fill  { fill: var(--tile-fill); fill-opacity: 0.85; }  /* a little see-through */
-.status-tile-ridge { fill: none; stroke: var(--tile-ridge); stroke-width: 2; stroke-linejoin: round; }
 
 @container tracker (width >= 576px) {
     .tracker-header {
@@ -149,11 +91,6 @@ main > .tracker {
 
 /* ---------- Applications table ---------- */
 
-.applications-card,
-.interviews-card {
-    background-color: var(--bs-bg-body);  /* the phone layout clears Bootstrap's cell background */
-}
-
 /* A fixed panel about six rows tall: it never shrinks to fit a short list, and scrolls past six.
    tracker.js fills the space under the last application with blank ruled rows. */
 .applications-scroll {
@@ -203,8 +140,9 @@ main > .tracker {
     cursor: pointer;
 }
 
-.star-toggle:hover { color: #b58100; }
-.star-toggle.is-starred { color: #d39e00; }
+/* Gold #9a6b00 is 3.25:1 on white (3:1 needed for an icon); hover goes darker so the change still shows. */
+.star-toggle.is-starred { color: #9a6b00; }
+.star-toggle:hover { color: #7d5600; }
 .star-toggle:focus-visible,
 .star-toggle:focus-within:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 1px; }
 
@@ -259,7 +197,8 @@ main > .tracker {
     /* The Actions column only takes the room its buttons need (spare width goes to the
        text columns), so the buttons sit at the right. 0.75rem = the details row's side
        padding, so Delete lines up with the right edge of the panels under it. */
-    .applications-table td[data-col="actions"] {
+    .applications-table td[data-col="actions"],
+    .interviews-table td[data-col="actions"] {
         width: 1%;
         padding-inline-end: 0.75rem;
     }
@@ -366,94 +305,60 @@ main > .tracker {
 .tracker { overflow-wrap: anywhere; }
 .tracker .table-responsive { max-width: 100%; overflow-x: auto; }
 .tracker th, .tracker td { overflow-wrap: anywhere; }
-.interviews-table details { min-width: 0; max-width: 100%; }
-.interview-notes > .interview-notes-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    list-style: none;
-    cursor: pointer;
-    transition: none;
-}
-.interview-notes-toggle::marker { content: ""; }
-.interview-notes-toggle::-webkit-details-marker { display: none; }
-.interview-notes-toggle:hover { background-color: #e2e8f0; color: #172033; }
-/* Focus ring comes from the global rule in style.css. */
-/* Both labels share a grid slot, so changing the label cannot resize a column. */
-.notes-toggle-label { display: inline-grid; }
-.notes-toggle-label > span { grid-area: 1 / 1; }
-.interview-notes:not([open]) .notes-open-label,
-.interview-notes[open] .notes-closed-label { visibility: hidden; }
-.interview-notes-editor {
-    display: flex; flex-direction: column; min-width: 0;
-    margin-block-start: 0.5rem;
-    inline-size: 100%; max-inline-size: 100%; box-sizing: border-box;
-    padding: 0.75rem; background: #fafafa; color: #172033;
-    border: 1px solid #e1e4e8; border-radius: 0.625rem;
-}
-.interview-notes-editor[hidden], .interview-notes-editor [hidden] { display: none; }
-.notes-panel-heading {
-    display: flex; align-items: center; gap: 0.5rem; margin: 0;
-    font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; color: #60666f;
-}
-.notes-view-mode { min-block-size: 10rem; justify-content: space-between; }
-.notes-view-mode, .notes-edit-mode { margin-block-start: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.notes-read-text {
-    white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto;
-    max-block-size: 7rem;
-    font-size: 1rem; line-height: 1.5;
-}
-.interview-notes-editor textarea {
-    block-size: 7rem; min-block-size: 7rem; max-block-size: 7rem;
-    width: 100%; min-width: 0; box-sizing: border-box; resize: none; overflow-y: auto;
-    font: inherit; line-height: 1.5; padding: 0.625rem; color: #172033; background: white;
-    border: 1px solid #aeb5bf; border-radius: 0.5rem;
-}
-.notes-editor-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.interview-notes-editor .notes-save,
-.interview-notes-editor .notes-cancel,
-.interview-notes-editor .notes-edit {
-    min-block-size: 2.5rem; padding: 0.5rem 0.75rem;
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    border-radius: 0.5rem; font-size: 1rem; transition: none;
-}
-.interview-notes-editor .notes-save { color: white; background-color: #00843d; }
-.interview-notes-editor .notes-save:hover { background-color: #006f33; }
-.interview-notes-editor .notes-cancel,
-.interview-notes-editor .notes-edit { color: #48505b; background-color: #f0f2f4; }
-.interview-notes-editor .notes-cancel:hover,
-.interview-notes-editor .notes-edit:hover { background-color: #e1e5e9; }
-/* Focus ring comes from the global rule in style.css. */
-.interview-notes-editor .notes-status { margin: 0; overflow-wrap: anywhere; }
-.interview-notes-editor .notes-status:not(:empty) { padding-block-start: 0.75rem; }
-.interview-notes-editor .notes-status[data-state="error"] { color: #9f1239; }
-.interview-notes-editor .notes-status[data-state="success"] { color: #166534; }
-.interviews-table td, .interviews-table th { vertical-align: top; }
-.interview-row-actions { display: flex; flex-wrap: nowrap; gap: 0.5rem; }
-.interview-row-actions > a { white-space: nowrap; flex-shrink: 0; }
 @container tracker (width >= 640px) {
     .applications-table { min-width: 48rem; }
-    /* Reserve every column before notes open; content cannot affect sizing. */
-    .interviews-table { table-layout: fixed; width: 100%; min-width: 72rem; }
-    .interviews-table col:nth-child(1) { width: 16%; }
-    .interviews-table col:nth-child(2) { width: 14%; }
-    .interviews-table col:nth-child(3) { width: 7%; }
-    .interviews-table col:nth-child(4) { width: 7%; }
-    .interviews-table col:nth-child(5) { width: 8%; }
-    .interviews-table col:nth-child(6) { width: 22%; }
-    .interviews-table col:nth-child(7) { width: 26%; }
     .tracker thead th { overflow-wrap: normal; }
     .applications-table [data-col="company"], .applications-table [data-col="role"] {
         min-width: 10rem;
         max-width: 24rem;
     }
 }
+
+/* ---------- Interviews table (same look as the applications table) ---------- */
+
+.interviews-card .table-responsive { overflow-y: hidden; }
+.interviews-table > thead > tr > th,
+.interviews-table > tbody > tr > td { vertical-align: middle; }
+.interviews-table [data-col="venue"] { overflow-wrap: break-word; }
+
+/* "View notes" is a <details> summary drawn as a button; the label swap never resizes it. */
+.interview-notes > summary { list-style: none; }
+.interview-notes > summary::-webkit-details-marker { display: none; }
+.notes-toggle-label { display: inline-grid; }
+.notes-toggle-label > span { grid-area: 1 / 1; }
+.interview-notes:not([open]) .notes-open-label,
+.interview-notes[open] .notes-closed-label { visibility: hidden; }
+
+/* The notes panel: a row under the interview, the panel itself under the Actions column. */
+.interviews-table > tbody > tr.interview-notes-row[hidden] { display: none; }
+.interviews-table > tbody > tr:has(+ tr.interview-notes-row:not([hidden])) > td { border-block-end-color: transparent; }
+.interviews-table > tbody > tr.interview-notes-row > td {
+    padding: 0 0.75rem 0.75rem;
+    background: transparent;
+    box-shadow: none;
+    --bs-table-bg-state: transparent;
+}
+.interview-notes-editor { contain: inline-size; }  /* look: .inset-panel */
+.interview-notes-editor[hidden], .interview-notes-editor [hidden] { display: none; }
+.notes-view-mode, .notes-edit-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.notes-read-text { white-space: pre-wrap; max-height: 12rem; overflow-y: auto; }
+.interview-notes-editor textarea { min-height: 7rem; }
+.notes-status:empty { display: none; }
+.notes-status[data-state="error"] { color: var(--ink-danger); }
+.notes-status[data-state="success"] { color: var(--ink-success); }
+
+@container tracker (width >= 640px) {
+    .interviews-table { min-width: 48rem; }
+    .interviews-table [data-col="scheduled"],
+    .interviews-table [data-col="type"],
+    .interviews-table [data-col="outcome"] { width: 1%; white-space: nowrap; }
+}
 @container tracker (width < 640px) {
-    .interviews-table colgroup { display: none; }
     .interviews-table, .interviews-table > tbody { display: block; }
     .interviews-table > thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
     .interviews-table > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 1rem; }
     .interviews-table > tbody > tr + tr { border-block-start: 1px solid var(--bs-border-color); }
     .interviews-table > tbody > tr > * { min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
     .interviews-table [data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 600; }
+    .interviews-table .notes-row-spacer { display: none; }
 }

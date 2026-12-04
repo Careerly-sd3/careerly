@@ -80,7 +80,10 @@ class InterviewsPageTests(unittest.TestCase):
         self.assertIn('bi-file-earmark-text" aria-hidden="true"', disclosure)
         self.assertIn('notes-closed-label">View notes</span>', disclosure)
         self.assertIn('notes-open-label">Hide notes</span>', disclosure)
-        self.assertIn('&lt;script&gt;synthetic&lt;/script&gt;', disclosure)
+        # The notes themselves sit in the panel row under the interview, escaped.
+        panel = re.search(r'<form class="interview-notes-editor inset-panel" id="notes-panel-901".*?</form>', html, re.S).group(0)
+        self.assertIn('&lt;script&gt;synthetic&lt;/script&gt;', panel)
+        self.assertNotIn('<script>', panel)
         self.assertNotIn('<script>', disclosure)
         self.assertNotIn('tabindex="-1"', disclosure)
         self.assertNotIn('onclick=', disclosure)

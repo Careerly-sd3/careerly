@@ -111,7 +111,7 @@ class DeadlineRouteTests(unittest.TestCase):
                         self.assertEqual(response.status_code, 400)
                         write.assert_not_called()
                         html = response.get_data(as_text=True)
-                        self.assertIn(f'id="application-{error_field}-error" class="auth-error">{message}', html)
+                        self.assertIn(f'id="application-{error_field}-error" class="field-error">{message}', html)
                         self.assertIn(f'name="closing_date" type="date" value="{closing}"', html)
                         self.assertIn(f'name="applied_at" type="date" value="{applied}"', html)
                         self.assertIn('value="Test developer"', html)

@@ -252,6 +252,9 @@
                         {% endif %}
                     </div>
                 </div>
+                {% if practice_job and practice_job.state == 'failed' %}
+                <p class="ai-warning" role="alert">Couldn't prepare practice questions: {{ practice_job.message }}</p>
+                {% endif %}
                 <div class="practice-body visible-scroll overflow-y-auto d-flex flex-column">
                     <p id="practice-current" class="collapse show fs-xl text-center my-auto" data-current-question>{{ practice_questions[0] }}</p>
                     <ol id="practice-all" class="collapse list-group list-group-flush" data-toggle-state>

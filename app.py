@@ -155,14 +155,22 @@ def tracker():
     except DatabaseError as error:
         flash(str(error), "danger")
         page, status_code = EMPTY_TRACKER_PAGE, 503
-    # Practice questions for the next interview are made in the background when missing.
+    practice_job = None
     practice_application_id = page.get("practice_application_id")
-    practice_job = ai_features.keep_up_to_date(
-        user_id, practice_application_id,
-        needed=not page.get("practice_questions"), include_fit=False) if practice_application_id else None
+    ai_configured = ai_service.is_configured()
+    if practice_application_id and ai_configured:
+        try:
+            needs_practice = (not page.get("practice_questions") or
+                              ai_features.insights(user_id, practice_application_id)["prep_needed"])
+            if needs_practice:
+                practice_job = ai_features.keep_up_to_date(
+                    user_id, practice_application_id, needed=True, include_fit=False)
+        except (DatabaseError, application_service.ApplicationNotFound):
+            # The Tracker can still show its loaded data if the practice check fails.
+            pass
     return render_template(
         "tracker.html", **page, **filters, practice_job=practice_job,
-        ai_configured=ai_service.is_configured(), status_themes=STATUS_THEMES,
+        ai_configured=ai_configured, status_themes=STATUS_THEMES,
     ), status_code
 
 

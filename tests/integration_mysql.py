@@ -8,21 +8,14 @@ from datetime import date, datetime
 import os
 from pathlib import Path
 import re
-import socket
-import subprocess
 import sys
-import tempfile
-import time
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def run(args):
-    # Never echo commands, credentials, generated keys, or raw subprocess errors.
-    subprocess.run(args, check=True, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=90)
+from disposable_mysql import disposable_server, initial_table_definitions, verified_admin
 
 
 def check_deadline_routes(db_app, check):
@@ -124,54 +117,21 @@ def main():
     import orm_db
     from services import application_service as service, auth_service as auth, interview_service
 
-    process = None
-    connection = None
     stage = 'temporary server initialisation'
     passed = 0
 
     def check(condition, label):
         nonlocal passed
         if not condition:
+            print("Failed check: " + label, flush=True)
             raise AssertionError(label)
         passed += 1
         print('PASS: ' + label, flush=True)
 
-    # The new, uniquely named datadir is positive evidence of disposability.
-    with tempfile.TemporaryDirectory(prefix='careerly-orm-disposable-') as directory:
-        folder = Path(directory)
-        data = folder / 'data'
-        run([str(mysqld), '--no-defaults', '--initialize-insecure', '--basedir='+str(mysqld.parent.parent), '--datadir='+str(data)])
-        identity = re.search(r'server-uuid=(.+)', (data / 'auto.cnf').read_text()).group(1).strip()
-        stage = 'temporary TLS certificate generation'
-        run([str(openssl), 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=Careerly disposable CA', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign', '-keyout', str(folder/'ca.key'), '-out', str(folder/'ca.pem')])
-        run([str(openssl), 'req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=localhost', '-keyout', str(folder/'server.key'), '-out', str(folder/'server.csr')])
-        (folder/'extensions.cnf').write_text('subjectAltName=DNS:localhost,IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nkeyUsage=critical,digitalSignature,keyEncipherment\n')
-        run([str(openssl), 'x509', '-req', '-in', str(folder/'server.csr'), '-CA', str(folder/'ca.pem'), '-CAkey', str(folder/'ca.key'), '-CAcreateserial', '-days', '1', '-extfile', str(folder/'extensions.cnf'), '-out', str(folder/'server.pem')])
-        with socket.socket() as reservation:
-            reservation.bind(('127.0.0.1', 0))
-            port = reservation.getsockname()[1]
-        stage = 'temporary server startup'
-        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-        process = subprocess.Popen([str(mysqld), '--no-defaults', '--basedir='+str(mysqld.parent.parent), '--datadir='+str(data), '--bind-address=127.0.0.1', '--port='+str(port), '--mysqlx=OFF', '--skip-log-bin', '--require-secure-transport=ON', '--ssl-ca='+str(folder/'ca.pem'), '--ssl-cert='+str(folder/'server.pem'), '--ssl-key='+str(folder/'server.key'), '--log-error='+str(folder/'server.log')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
-        try:
-            deadline = time.monotonic()+30
-            while True:
-                if process.poll() is not None:
-                    raise RuntimeError('Temporary server stopped')
-                try:
-                    with socket.create_connection(('127.0.0.1', port), timeout=1):
-                        break
-                except OSError:
-                    if time.monotonic() >= deadline:
-                        raise TimeoutError('Temporary server startup')
-                    time.sleep(0.25)
-            # No dotenv; root exists only in our new isolated datadir. Strict TLS
-            # and UUID matching prevent any accidental use of another server.
+    try:
+        with disposable_server(mysqld, openssl) as (options, identity), verified_admin(options, identity) as connection:
             stage = 'isolated server identity and schema setup'
-            options = dict(host='127.0.0.1', port=port, user='root', password='', use_pure=True,
-                           ssl_ca=str(folder/'ca.pem'), ssl_verify_cert=True,
-                           ssl_verify_identity=True, ssl_disabled=False, connection_timeout=5)
-            connection = mysql.connector.connect(**options)
+            port = options['port']
             cursor = connection.cursor(buffered=True)
             cursor.execute('SELECT @@server_uuid, VERSION()')
             actual_identity, version = cursor.fetchone()
@@ -179,8 +139,7 @@ def main():
             print('Local MySQL version: '+version, flush=True)
             cursor.execute('CREATE DATABASE careerly_orm_disposable CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
             cursor.execute('USE careerly_orm_disposable')
-            migration = (ROOT/'database/migrations/001_initial_schema.sql').read_text(encoding='utf-8')
-            definitions = re.findall(r'CREATE TABLE .*?;', migration, re.S)
+            definitions = initial_table_definitions()
             check(len(definitions) == 6, 'six released table definitions selected; original USE excluded')
             for definition in definitions:
                 cursor.execute(definition)
@@ -210,9 +169,7 @@ def main():
             SchemaChecks(cursor).preflight()
             check(True, 'schema preflight confirms 45 columns and nullable follow-up date')
             cursor.close()
-            connection.close()
-            connection = None
-            environment = dict(MYSQL_HOST='127.0.0.1', MYSQL_PORT=str(port), MYSQL_DATABASE='careerly_orm_disposable', MYSQL_USER='orm_synthetic', MYSQL_PASSWORD='Synthetic-local-only-42!', MYSQL_SSL_CA=str(folder/'ca.pem'))
+            environment = dict(MYSQL_HOST='127.0.0.1', MYSQL_PORT=str(port), MYSQL_DATABASE='careerly_orm_disposable', MYSQL_USER='orm_synthetic', MYSQL_PASSWORD='Synthetic-local-only-42!', MYSQL_SSL_CA=options['ssl_ca'])
             app = Flask('disposable_mysql_checks')
             db.init_app(app)
 
@@ -336,16 +293,18 @@ def main():
                         registered = auth.create_user(form)
                         check(registered.user_id > 2 and registered.get_id() == str(registered.id), 'registration uses generated persisted identity')
                         check(registered.email == 'cafeorm@example.invalid' and registered.name == 'Synthetic Auth User', 'registration preserves email/name normalisation')
-                        check(registered.created_at.tzinfo is None and registered.created_at.microsecond == 0, 'registration created_at is naive UTC at second precision')
                         check(not g.get('orm_operation_active', False), 'registration commits/closes and releases ownership')
+                        with orm_db.operation_session(read_only=True) as session:
+                            created_at = session.get(UserRecord, registered.user_id).created_at
+                        check(created_at.tzinfo is None and created_at.microsecond == 0, 'persisted registration created_at is naive UTC at second precision')
                     with app.app_context():
                         logged_in = auth.authenticate(form['email'], form['password'])
-                        check(logged_in is not None and logged_in.user_id == registered.user_id, 'login persists across a separate connection')
+                        check(logged_in is not None and logged_in.user_id == registered.user_id, 'login persists across a separate operation')
                         check(auth.authenticate(form['email'], 'wrong-password') is None, 'incorrect password is rejected')
                         check(auth.authenticate('absent-auth@example.invalid', form['password']) is None, 'unknown user is rejected')
                     with app.app_context():
                         loaded = auth.get_user_by_id(registered.get_id())
-                        check(loaded is not None and loaded.user_id == registered.user_id, 'session identity reload persists across a separate connection')
+                        check(loaded is not None and loaded.user_id == registered.user_id, 'session identity reload persists across a separate operation')
                         check(auth.email_exists('CAF\u00c9ORM@example.invalid'), 'email lookup respects database accent/case collation')
                         check('email' in auth.validate_registration(form | {'confirm_password': form['password']}), 'duplicate precheck reports existing email')
                         try:
@@ -411,40 +370,10 @@ def main():
                 stage = 'synthetic deadline create, edit and Tracker routes'
                 check_deadline_routes(app, check)
             print('Result: '+str(passed)+' isolated checks passed', flush=True)
-        except Exception as error:
-            print('FAIL: '+stage+'; '+type(error).__name__+'; errno='+str(getattr(error, 'errno', None))+'; SQLSTATE='+str(getattr(error, 'sqlstate', None))+'; details suppressed', flush=True)
-            return 1
-        finally:
-            if connection is not None:
-                try:
-                    connection.rollback()
-                finally:
-                    connection.close()
-            if process is not None and process.poll() is None:
-                # Windows mysqld uses a supervising process. Graceful SQL shutdown
-                # stops its child as well, unlike terminating only the supervisor.
-                try:
-                    admin = mysql.connector.connect(**options)
-                    shutdown_cursor = admin.cursor()
-                    shutdown_cursor.execute('SELECT @@server_uuid')
-                    if shutdown_cursor.fetchone() != (identity,):
-                        raise RuntimeError('Shutdown target identity mismatch')
-                    shutdown_cursor.execute('SHUTDOWN')
-                    shutdown_cursor.close()
-                    admin.close()
-                except mysql.connector.Error:
-                    pass
-                try:
-                    process.wait(timeout=20)
-                except subprocess.TimeoutExpired:
-                    if os.name == 'nt':
-                        subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],
-                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
-                    else:
-                        process.terminate()
-                    process.wait(timeout=10)
-                # Allow Windows to release asynchronous file handles.
-                time.sleep(1)
+    except Exception as error:
+        print('FAIL: '+stage+'; '+type(error).__name__+'; errno='+str(getattr(error, 'errno', None))+'; SQLSTATE='+str(getattr(error, 'sqlstate', None))+'; details suppressed', flush=True)
+        print(f"Result: {passed} isolated checks passed before failure", flush=True)
+        return 1
     return 0
 
 

@@ -5,12 +5,13 @@ then Gemini is called, then the result is saved in a new transaction.
 """
 from collections import defaultdict, deque
 from datetime import date, timedelta
+from hashlib import sha256
 import threading
 import time
 from urllib.parse import urlsplit
 
 from db import DatabaseError
-from services import (ai_analysis_service, ai_jobs, ai_service, application_service, interview_service,
+from services import (ai_analysis_service, ai_jobs, ai_prompts, ai_service, application_service, interview_service,
                       profile_service)
 from services.interview_time import utc_to_dublin
 from services.common import now_utc as _now_utc
@@ -230,8 +231,24 @@ def fit_fingerprint(job_ad, profile):
     return ai_analysis_service.input_fingerprint(job_ad, profile["cv_text"], _skill_names(profile))
 
 
-def prep_fingerprint(job_ad, profile, interview_type):
-    return ai_analysis_service.input_fingerprint(job_ad, profile["cv_text"], _skill_names(profile), interview_type)
+def _prep_inputs(application, profile, interview, gaps):
+    missing_skills = [item["skill"] for item in gaps["result"]["missing"]] if gaps else []
+    return {
+        "job_title": application["job_title"],
+        "company": application["company"],
+        "job_ad_text": _job_ad(application),
+        "interview_type": interview["interview_type"] if interview else None,
+        "interview_notes": interview["notes"] if interview else None,
+        "cv_text": profile["cv_text"],
+        "skills": _skill_names(profile),
+        "missing_skills": sorted(missing_skills, key=str.casefold),
+    }
+
+
+def _prep_fingerprint(inputs):
+    # Use the same prompt as the provider adapter to include every input it receives.
+    prompt = ai_prompts.prep_prompt(**inputs)
+    return sha256(prompt.encode("utf-8")).hexdigest()[:16]
 
 
 def next_interview(user_id, application_id, now):
@@ -285,17 +302,12 @@ def prepare_interview(user_id, application_id, *, now=None):
     profile = profile_service.get_profile(user_id)
     interview = next_interview(user_id, application_id, now)
     latest_gaps = ai_analysis_service.latest_analyses(user_id, application_id).get("missing_skills")
-    gaps = [item["skill"] for item in latest_gaps["result"]["missing"]] if latest_gaps else []
-    job_ad = _job_ad(application)
-    interview_type = interview["interview_type"] if interview else None
+    inputs = _prep_inputs(application, profile, interview, latest_gaps)
 
     check_rate_limit(user_id)
-    prep = ai_service.interview_prep(
-        job_title=application["job_title"], company=application["company"], job_ad_text=job_ad,
-        interview_type=interview_type, interview_notes=interview["notes"] if interview else None,
-        cv_text=profile["cv_text"], skills=_skill_names(profile), missing_skills=gaps)
-    result = prep.model_dump() | {"interview_type": interview_type,
-                                  "fingerprint": prep_fingerprint(job_ad, profile, interview_type)}
+    prep = ai_service.interview_prep(**inputs)
+    result = prep.model_dump() | {"interview_type": inputs["interview_type"],
+                                  "fingerprint": _prep_fingerprint(inputs)}
     ai_analysis_service.save_analyses(user_id, application_id, [
         {"analysis_type": "interview_prep", "result": result}], now=now)
 
@@ -320,7 +332,6 @@ def insights(user_id, application_id, *, now=None):
     job_ad = _job_ad(application)
     fit = _with_display_time(latest.get("cv_match"))
     prep = _with_display_time(latest.get("interview_prep"))
-    interview_type = interview["interview_type"] if interview else None
     can_analyse = bool(job_ad) and bool(profile["cv_text"] or profile["skills"])
     current_fit = fit_fingerprint(job_ad, profile)
     gaps = latest.get("missing_skills")
@@ -328,8 +339,8 @@ def insights(user_id, application_id, *, now=None):
     no_requirements = bool(gaps) and gaps["result"].get("no_requirements") is True \
         and gaps["result"].get("fingerprint") == current_fit
     fit_outdated = bool(fit) and fit["result"].get("fingerprint") != current_fit
-    prep_outdated = bool(prep) and prep["result"].get("fingerprint") != prep_fingerprint(
-        job_ad, profile, interview_type)
+    prep_outdated = bool(prep) and prep["result"].get("fingerprint") != _prep_fingerprint(
+        _prep_inputs(application, profile, interview, gaps))
     return {
         "application": application,
         "has_job_ad": bool(job_ad),

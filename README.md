@@ -59,12 +59,15 @@ For example, a default Git for Windows installation can supply OpenSSL with
 The pytest command selects only MySQL tests and exits with an error if a prerequisite
 is missing or the instance cannot start. It starts a fresh server with verified
 TLS and a UUID read from its new data directory. Each test gets a fresh schema
-and a user with data access scoped to that schema. The harness verifies the
-server before creating or dropping a schema, then shuts it down at the end.
+and a user with data access scoped to that schema. The harness disposes of the
+test's ORM connection pool before dropping its schema, verifies the server
+before schema changes, and shuts it down at the end.
 The Flask client uses the application's normal CSRF validation. Authentication
-tests cover CSRF rejection on logout. Login and registration lack CSRF
-protection on the pre-existing application baseline, so their tests cover
-credentials and persistence only.
+[tests](tests/test_auth_mysql.py) cover registration, duplicate email,
+password mismatch, a verifiable stored hash, valid and invalid login, logout,
+CSRF rejection on logout, and protected page and action access. Login and
+registration tests cover credentials and persistence because those routes
+currently have no CSRF check.
 
 The earlier standalone MySQL checks are available with the same tools:
 
@@ -74,27 +77,30 @@ python tests/integration_mysql.py --run-disposable --mysqld "$mysqld" --openssl 
 
 ### CAR-139 Tracker test coverage
 
-CAR-139 remains open. The company and role filters are tested. Tracker has no
-separate free-text search, and whether CAR-139 requires it remains unresolved.
-The earlier deadline sort and follow-up requirements also need confirmation.
+CAR-139 asks for search, status filters, deadline categories and Dashboard
+calculations. The Tracker controls merged in `6809a95` let users find
+applications by company, role and status. The current UI exposes them as
+column dropdowns and adds a starred-only toggle. CAR-139 does not explicitly
+specify a separate free-text box.
 
 | Requirement | Coverage on the current branch |
 | --- | --- |
 | Application CRUD and validation | [MySQL route tests](tests/test_tracker_mysql.py) verify add, view, edit and delete, a Saved opportunity with no applied date, and retained inputs and unchanged application and company rows after required-field errors. |
 | Interview CRUD and sibling isolation | [MySQL route tests](tests/test_tracker_mysql.py) create two interviews on one application and compare the full sibling row after edit and delete. The [legacy runner](tests/integration_interviews.py) also checks interview CRUD. |
 | Related-record deletion | [MySQL route test](tests/test_tracker_mysql.py) verifies the database cascades to interviews and synthetic AI analyses. The unrelated application and its children survive, along with both companies. |
-| Tracker filters and search | [MySQL route test](tests/test_tracker_mysql.py) verifies exact results and retained selections for status and combined company, role and star filters. Free-text search has no current route, service or UI to exercise. |
+| Tracker filters and search | [MySQL route test](tests/test_tracker_mysql.py) verifies exact results and retained selections for status and combined company, role and star filters. [Template tests](tests/test_tracker_filters.py) verify auto-submit markup, a submit button for browsers without JavaScript and the Clear filters link. |
 | Deadline warnings | [CAR-68 tests](tests/test_deadline_warnings.py) exercise the real warning and Dublin date calculations for overdue, today, tomorrow, 2, 3, 7 and 8 days, and missing dates. The route tests use synthetic persistence to check rendering and Offer, Rejected and Withdrawn exclusions. The [legacy MySQL runner](tests/integration_mysql.py) checks persisted date validation and a rendered Dublin-local warning. |
 | Deadline sorting | Removed in `e1f5927`. The current table uses application ID order. Deadline ties, missing dates last and retained filters during deadline sorting have no current behavior to verify. |
-| Dashboard | [MySQL route test](tests/test_tracker_mysql.py) uses a fixed clock and verifies zero applications, owner-scoped totals and rates, chart data and upcoming interviews through the rendered template context. |
+| Dashboard | [MySQL route test](tests/test_tracker_mysql.py) uses a fixed clock and verifies zero applications, owner-scoped totals and rates, the 12-week chart with zero-filled quiet weeks, and upcoming interviews through the rendered template context. |
 | Follow-up scheduling | Removed in `e1f5927`. The Dublin today-to-day-seven window, status exclusions, ordering and application links have no current scheduling behavior to verify. |
 
 CAR-68 added sorting in `4d69ed8` (merged in `e59a7fd`). CAR-69 added follow-up
 scheduling and migration 002 in `97c103b` (merged in `65ccf8f`). Both features
 were still present in `12f6df8`. The message and diff for `e1f5927`, merged
 in `ee28d60`, explicitly remove both features and update their tests. The
-repository establishes deliberate implementation changes. Whether those
-changes supersede CAR-139's acceptance criteria remains open.
+repository establishes deliberate implementation changes. The CAR-139 deadline
+coverage here concerns warning categories. Deadline sorting and follow-up
+scheduling are historical features.
 
 [Migration 002](database/migrations/002_application_follow_up_date.sql) and the
 [ORM](models.py) still define `JobApplication.follow_up_date` as nullable
@@ -124,9 +130,10 @@ A CV endpoint addressed by user ID, CV deletion, and direct analysis
 read, write or delete by analysis-row ID are inapplicable to the current
 route set. The isolation tests block real provider initialisation and
 background scheduling, and the CV case runs its callback inline. The CAR-141
-workflow tests below cover CV workers and AI generation and refresh with
-synthetic providers and a controlled executor. They do not exercise live
-Gemini responses or real worker-thread scheduling.
+workflow tests below run queued CV extraction, interview generation and
+comparison callbacks with synthetic providers. They cover first results,
+refreshes after input changes, and failure handling. Live Gemini responses and
+real worker-thread scheduling are outside those tests.
 
 ### CAR-141 AI workflow coverage
 
@@ -156,8 +163,9 @@ company, advert, interview type and notes, CV, skills and missing-skill gaps.
 Tracker and AI Insights keep showing saved questions while a refresh is
 pending and on failure. Older results can refresh once under the new fingerprint.
 
-**CAR-75 remains open.** CAR-139 free-text search is unresolved and the suite
-has yet to pass on merged main.
+**CAR-75 verification.** The offline and disposable MySQL suites passed on the
+integrated testing branch. Verification on main remains pending until the
+branch merges.
 
 ## Project structure
 

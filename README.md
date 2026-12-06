@@ -31,6 +31,15 @@ python -m pytest -q
 python tests/offline_tests.py
 ```
 
+GitHub Actions runs the same offline suite with coverage on every pull request
+and push to `main` ([ci.yml](.github/workflows/ci.yml)). The run fails if any test
+fails or total coverage drops below the floor in `.coveragerc`. Locally:
+
+```powershell
+python -m coverage run -m pytest -q
+python -m coverage report
+```
+
 Pytest collects the existing unittest suite by default and deselects the real
 MySQL tests. The standalone unittest command applies the same offline safeguards.
 Both use a synthetic Flask secret, disable dotenv loading and block Python

@@ -1,0 +1,11 @@
+[run]
+source = .
+omit =
+    tests/*
+    venv/*
+    .venv/*
+
+[report]
+# CI fails if total coverage drops below this floor.
+fail_under = 65
+skip_empty = true

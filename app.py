@@ -1,3 +1,9 @@
+"""Careerly: a job application tracker for internship and graduate job seekers.
+
+This module builds the Flask app and holds the pages and routes for accounts, the
+tracker, applications, interviews and the dashboard. The AI routes (Profile, Fill
+from ad, AI insights) are in ai_routes.py; data access lives in services/.
+"""
 import os
 from datetime import timedelta
 
@@ -43,14 +49,13 @@ if not secret_key or not secret_key.strip():
     raise RuntimeError("SECRET_KEY must be configured before starting Careerly.")
 app.config["SECRET_KEY"] = secret_key
 
-# IMPORTANT: "SECURE_COOKIES" is for later (HTTPS deployment, car-77)
-# what this does:
-# 1) _HTTPONLY >> prevent js from reading cookie data, for XSS bugs
-# 2) _SAMESITE >> cookie only shared for same site requests
-# 3) _SECURE >> only send cookie over HTTPS (127.0.0.1 is considered safe on most broswers)
-# 4) REMEMBER_COOKIE_* >> makes the created cookier safer
-# 5) _LIFETIME >> dictates max session length (we can change it based on what you guys think)
-secure_cookies = os.environ.get("SECURE_COOKIES") == "1"   # "1" behind HTTPS; "0" or unset for local http
+# Session and remember-me cookies:
+# - HTTPONLY: JavaScript cannot read them, which limits the damage of an XSS bug.
+# - SAMESITE=Lax: they are not sent on cross-site POSTs.
+# - SECURE: sent over HTTPS only. Set SECURE_COOKIES=1 when the app is served over HTTPS;
+#   leave it 0 or unset for local http://127.0.0.1.
+# - PERMANENT_SESSION_LIFETIME: the longest a session lasts.
+secure_cookies = os.environ.get("SECURE_COOKIES") == "1"
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -63,8 +68,8 @@ app.config.update(
 
 init_csrf(app)
 
-# AI features (ai_routes.py). Uploaded files may be up to 5 MB; the request
-# limit is a little higher to leave room for the rest of the form.
+# AI features (ai_routes.py). Uploaded files (CVs, job ad pages) may be up to 5 MB;
+# the request limit is a little higher to leave room for the rest of the form.
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 app.register_blueprint(ai_bp)
 
@@ -102,6 +107,7 @@ def load_user(user_id):
 
 @app.before_request
 def account_service_availability():
+    """When the account lookup failed, keep the public pages and logout working; everything else gets a 503."""
     if request.endpoint == "static":
         return None
     # Resolve Flask-Login once before a protected view or template can use it.
@@ -113,7 +119,7 @@ def account_service_availability():
 
 
 def safe_next_url(target):
-    """only allow redirects to pages on our own site."""
+    """Return target if it is a path on this site, else None (no open redirects)."""
     if (
         target
         and target.startswith("/")
@@ -129,7 +135,7 @@ def safe_next_url(target):
 
 @app.route("/")
 def index():
-    # The landing page's tracker preview colours its statuses like the real tracker.
+    """Public landing page. Its tracker preview colours the statuses like the real tracker."""
     return render_template("index.html", status_themes=STATUS_THEMES)
 
 
@@ -146,6 +152,7 @@ def dashboard():
 @app.route("/tracker")
 @login_required
 def tracker():
+    """The applications table (with its filters), the next interviews and interview practice."""
     user_id = current_user_id()
     filters = dict(status=request.args.get("status", ""), company=request.args.get("company", ""),
                    role=request.args.get("role", ""), starred=request.args.get("starred") == "1")
@@ -261,9 +268,10 @@ def record_interview_result(interview_id):
     return redirect(safe_next_url(request.form.get("next")) or url_for("tracker"))
 
 
-# ---- CAR-54: add, edit and delete an application ----
+# ---------- Add, edit and delete an application ----------
 # The only form fields the routes accept. The owner always comes from the
 # logged-in user, and ids only from the address, never from the form.
+# Notes are not here: they are edited in place on the tracker (save_application_notes).
 APPLICATION_FIELDS = (
     "company", "job_title", "opportunity_type", "work_type", "status", "location",
     "job_url", "closing_date", "applied_at", "salary_text", "job_ad_text",
@@ -358,6 +366,10 @@ def delete_application(application_id):
             return redirect(url_for("tracker"))
     return render_template("applications/delete.html", application=application,
                            error=error), 503 if error else 200
+
+
+# ---------- Interviews ----------
+# The form takes a Europe/Dublin date and time; it is stored as UTC.
 
 def interview_form_values():
     """Whitelist editable fields; ownership/association never come from the form."""
@@ -481,6 +493,7 @@ def delete_interview(interview_id):
 @login_required
 @csrf_protect
 def save_interview_notes(interview_id):
+    """Save the notes typed into an interview's inline Notes panel on the Interviews page; answers in JSON."""
     user_id = current_user_id()
     try:
         # Preflight first, so valid-CSRF foreign requests return 404 even if
@@ -502,6 +515,8 @@ def save_interview_notes(interview_id):
         return jsonify(ok=False, message="Could not save notes. Check saved notes before retrying."), 503
     return jsonify(ok=True, interview_id=saved["interview_id"], notes=saved["notes"])
 
+
+# ---------- Accounts ----------
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -528,6 +543,7 @@ def register():
 @app.route("/interviews")
 @login_required
 def interviews():
+    """Every interview of the user: upcoming soonest first, then past ones newest first."""
     return render_template("interviews/index.html", **load_interviews_page(current_user_id()))
 
 
@@ -571,10 +587,10 @@ def login():
 
     return render_template("login.html", errors={}, form={})
 
-# also had to alter one test file to match this (test_logout.py)
 @app.route("/logout", methods=["POST"])
 @csrf_protect
 def logout():
+    """Log out (POST with a CSRF token only) and land on the landing page."""
     logout_user()
     session.pop("user_id", None)  # Legacy pre-Flask-Login authentication key.
     session.pop("_remember_seconds", None)
@@ -582,16 +598,15 @@ def logout():
     # Do not session.clear() after setting it, which would lose that operation.
     session["_remember"] = "clear"
     clear_csrf_token()
-    flash("You have been logged out.", "success") # logout message added (car-37)
-    return redirect(url_for("index")) # changed url
+    flash("You have been logged out.", "success")
+    return redirect(url_for("index"))
 
-# essentially what this does is;
-# 1. checks if a user is logged in (doest access db incase its down)
-# 2. tells the server "don't store cache for this page!"
-# its so that after you log out, hitting the back button doesn't show you the logged in page again
-# additonal info: gets called everytime a view is requested | the "!= static" is so it doesnt mess with css, js, etc. | displays message from line 44
+
 @app.after_request
 def no_store_for_logged_in_pages(response):
+    """Tell the browser not to cache pages served to a logged-in user, so Back after
+    logging out does not show them again. Reads only the session cookie (no database),
+    and leaves static files (CSS, JS) cacheable."""
     if request.endpoint != "static" and session.get("_user_id"):
         response.headers["Cache-Control"] = "no-store"
     return response

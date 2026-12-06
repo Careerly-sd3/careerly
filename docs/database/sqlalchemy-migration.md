@@ -1,7 +1,8 @@
 # SQLAlchemy migration
 
-Careerly's implemented authentication, application notes, interview operations and
-Tracker reads use SQLAlchemy directly. Routes receive plain User adapters or fully
+All of Careerly's application workflows use SQLAlchemy directly: authentication,
+application create/edit/delete, notes, stars and status changes, interview operations,
+Tracker and Dashboard reads. Routes receive plain User adapters or fully
 materialised dictionaries; no attached models or lazy queries reach templates.
 Skills, CV text and AI results also use SQLAlchemy (`services/profile_service.py`,
 `services/ai_analysis_service.py`).
@@ -34,7 +35,10 @@ The dialect documents upstream connector regressions; retain exact-version tests
 
 ## Session ownership
 
-- The engine uses NullPool. Each public operation owns a fresh session with
+- The engine pools verified connections (QueuePool: 5 connections plus 5 overflow,
+  10 s checkout timeout, recycled after 280 s, pre-pinged before reuse and rolled
+  back when returned). Each new physical connection still goes through the full
+  TLS, database and cipher checks. Each public operation owns a fresh session with
   autobegin=False, autoflush=False and expire_on_commit=False.
 - operation_session explicitly begins, commits successful writes, rolls back
   read-only scopes/failures, always closes, and releases its ownership guard even

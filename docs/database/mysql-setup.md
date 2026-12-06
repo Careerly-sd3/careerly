@@ -6,7 +6,7 @@ Migration 001 was executed manually in Workbench on 3 November 2026, as reported
 
 The user confirms Aiven MySQL **8.4.11**, a working Workbench SSL connection, and a `careerly` database containing the six implemented tables, using `utf8mb4` / `utf8mb4_0900_ai_ci`. Target MySQL 8.4.11 for this release, including enforced CHECK constraints; do not use MariaDB or older MySQL as an unverified substitute. Database contents must be rechecked before execution.
 
-Use a schema-management account through a certificate- and hostname-verified encrypted connection. Credentials do not belong in these files. The user confirms `careerly_app` has SELECT, INSERT, UPDATE and DELETE on `careerly.*`. The user confirms its REQUIRE SSL policy. The empty-database backup/restore exercise is recorded below; populated-data recovery and application CRUD remain outstanding. Interview create/edit/delete flows have user-reported browser evidence; remaining manual checks are recorded in [CAR-67 verification](../interviews/add-interview.md). Tracker reads now use MySQL.
+Use a schema-management account through a certificate- and hostname-verified encrypted connection. Credentials do not belong in these files. The user confirms `careerly_app` has SELECT, INSERT, UPDATE and DELETE on `careerly.*`. The user confirms its REQUIRE SSL policy. The empty-database backup/restore exercise is recorded below; populated-data recovery remains outstanding. Interview create/edit/delete flows have user-reported browser evidence; remaining manual checks are recorded in [CAR-67 verification](../interviews/add-interview.md).
 
 ## Existing database creation
 
@@ -28,11 +28,11 @@ The user reports the following team agreements; no reviewer names or independent
 - Fields marked NULL are optional; every other attribute is NOT NULL.
 - Use `utf8mb4_0900_ai_ci` for case/accent-insensitive comparisons and email/per-user skill uniqueness. Allowed-value checks deliberately use binary comparisons for the exact documented spellings.
 - Flask trims skill names before saving, preserves display spelling and avoids duplicates under the combined unique constraint. This migration does not perform trimming or implement refresh logic.
-- Flask supplies UTC `DATETIME` values without database timestamp defaults and sets `JobApplication.updated_at` whenever an application changes. Interview scheduling converts local input to UTC for storage and back for display. `applied_at` and `closing_date` remain `DATE` values without timezone conversion. These are application responsibilities, not implemented Flask features in this task.
+- Flask supplies UTC `DATETIME` values without database timestamp defaults and sets `JobApplication.updated_at` whenever an application changes. Interview scheduling converts local input to UTC for storage and back for display. `applied_at` and `closing_date` remain `DATE` values without timezone conversion. These are application responsibilities; the Flask app now implements all of them.
 
 The five named CHECK constraints cover source, status, analysis type, required/ranged cv_match scores and NULL scores for other types. The last two split the draft's combined score check without changing its meaning. Explicit `IS NOT NULL` prevents SQL UNKNOWN from admitting a missing cv_match score.
 
-There are no remaining approval gates for the decisions above. Vocabularies for `work_type`, `opportunity_type`, `interview_type` and `outcome` remain unspecified and unrestricted VARCHAR fields. Password hashing, manual-skill refresh and saved-analysis lifecycle belong to subsequent application work. No optional `input_snapshot` is included. No `ON UPDATE` foreign-key action is added; InnoDB's default restriction applies.
+There are no remaining approval gates for the decisions above. `work_type`, `opportunity_type`, `interview_type` and `outcome` are unrestricted VARCHAR fields in the database; the application checks their values (see [database design](database-design.md#vocabularies-checked-in-application-code)). Password hashing, manual-skill refresh and the saved-analysis lifecycle are implemented in the application. No optional `input_snapshot` is included. No `ON UPDATE` foreign-key action is added; InnoDB's default restriction applies.
 
 ## Workbench execution order
 
@@ -152,7 +152,7 @@ To start the existing application:
 .\.venv\Scripts\python.exe -m flask --app app run --debug
 ```
 
-Importing or starting the application does not open a database connection. `/tracker` requires Flask-Login authentication and reads owner-filtered applications/interviews from MySQL. An authenticated request reloads its User record from MySQL; application import/startup alone remains lazy. Future persistence code calls `db.get_db()` inside a Flask context, closes its cursors, and explicitly commits only a completed unit of work. Connections are reused within an application/request context, with rollback and close at context teardown (including errors); teardown never commits. Tracker reads are database-backed; application CRUD remains unimplemented. Interview edit/delete routes now reuse the owner-scoped service; deletion requires a confirmation POST. Owned application Add interview GET/POST routes use the shared service and CSRF helper; see [manual checks](../interviews/add-interview.md). Registration and login now use the same persisted MySQL User records. No sample data is imported.
+Importing or starting the application does not open a database connection; the first request that needs data does. Every page with user data requires a login and reads only that user's records. An authenticated request reloads its User record from MySQL. All application reads and writes go through `orm_db.operation_session`: one transaction per operation over a pool of verified connections, committed only when a write completes and rolled back otherwise (see [SQLAlchemy migration](sqlalchemy-migration.md)). `db.get_db()` is kept for the diagnostics (`db-check`, `db_check.py`, the CAR-158 runner); it reuses one connection per Flask context and rolls back and closes it at teardown, never committing. Deletion of an application or an interview requires a confirmation POST. No sample data is imported.
 
 ### Verify account REQUIRE SSL separately
 
@@ -308,9 +308,9 @@ For a later exercise, replace only the restore schema literal in the final query
 
 Startup requires a private, non-empty `SECRET_KEY` (no fallback) and the six
 `MYSQL_*` settings above. Requirements are UTF-8; dependency pins are preserved.
-Registration, login and session loading use the existing User table and verified
-`db.get_db()` helper, without ORM/DB_* configuration, in-memory fallback, schema
-creation or password resets. `certs/` is an ignored optional CA location.
+Registration, login and session loading use the existing User table through
+SQLAlchemy and the same verified connections, without DB_* configuration, in-memory
+fallback, schema creation or password resets. `certs/` is an ignored optional CA location.
 
 Registration returns MySQL's generated User ID, supplies UTC `created_at`, hashes
 with Werkzeug and explicitly commits; duplicate-key 1062 handles concurrent email

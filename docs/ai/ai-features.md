@@ -1,6 +1,6 @@
 # AI features (CAR-80 to CAR-85)
 
-Careerly uses Google Gemini to:
+Careerly uses Google Gemini to help with the jobs a user already tracks; it does not find or suggest jobs. It is used to:
 
 - read a CV and list the user's skills (**Profile** page, CAR-83);
 - fill the Add application form from a job ad: a link, pasted text, or the page saved as a PDF or screenshot (CAR-81);
@@ -78,7 +78,8 @@ Entry points: **Profile** in the menu under the user's name, **AI insights** on 
 | `services/ai_prompts.py` | Prompts and the JSON shapes Gemini answers in |
 | `services/ai_analysis_service.py` | `AIAnalysis` storage, match score, input fingerprint |
 | `services/profile_service.py` | CV text and skills |
-| `templates/profile.html`, `templates/applications/analysis.html` | The two new pages |
+| `templates/profile.html`, `templates/applications/analysis.html` | The Profile and AI insights pages |
+| `templates/applications/form.html`, `static/js/ai.js` | The Fill from ad box on the Add application page |
 
 ## Safety rules
 
@@ -98,7 +99,8 @@ Entry points: **Profile** in the menu under the user's name, **AI insights** on 
 
 - LinkedIn and paywalled pages need a login, so links to them can't be read. Users paste the text or upload the page instead.
 - A screenshot with a transparent background reaches Gemini as a black image and is refused. Normal screenshots and PDFs work.
-- Most calls take 2 to 5 seconds; now and then one takes about 35 seconds. The buttons show "Working…" meanwhile.
+- Most calls take 2 to 5 seconds; now and then one takes about 35 seconds. The Fill from ad button shows
+  "Working… this can take up to a minute" meanwhile; the other features run in the background.
 - Free-tier request limits are shown in the AI Studio dashboard, not in Google's docs.
 
 ## Testing

@@ -1,4 +1,9 @@
-"""Tracker page data, read from the JobApplication, Company and Interview tables."""
+"""Data for the Tracker and Interviews pages.
+
+The tracker reads JobApplication, Company and Interview rows, plus the latest AI
+interview prep (AIAnalysis) for the practice card, in one read transaction, and
+works out each row's next step, closing-date warning, details and history.
+"""
 
 from collections import Counter, defaultdict
 import json
@@ -365,6 +370,6 @@ def load_tracker_page(user_id, status="", company="", role="", starred=False):
 
 
 def load_interviews_page(user_id):
-    """Dedicated owner listing; reuse the UTC ordering and display transformation."""
+    """Every interview of the user for the Interviews page, in list_interviews order, times in Dublin."""
     cutoff = _now_utc()
     return {"interviews": _interview_rows(list_interviews(user_id, cutoff=cutoff))}

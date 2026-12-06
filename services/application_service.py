@@ -1,16 +1,17 @@
-"""Owner-scoped ORM operations on JobApplication rows.
+"""Owner-scoped operations on JobApplication rows.
 
-CAR-63: notes edited in place on the tracker (update_notes).
-CAR-54: create, read, edit and delete an application (create_application,
-get_application, update_application, delete_application).
+- Add, read, edit and delete an application: create_application, get_application,
+  update_application, delete_application.
+- Small saves from the tracker table: update_notes (the Notes panel), set_status
+  (the status dropdown) and set_starred (the star).
 
 Callers must supply the trusted, persisted User.user_id from Flask-Login, never a
 submitted identity. Absent and foreign-owned applications share one result
 (ApplicationNotFound), which routes map to 404.
 
-Every write owns an operation-scoped ORM transaction. Active legacy or ORM work
-is refused without touching the caller. Ownership is locked and rechecked before
-changing a row, and timestamps are explicit naive UTC values.
+Every write runs in its own transaction (orm_db.operation_session) and refuses to
+start inside someone else's. Ownership is locked and rechecked before a row
+changes, and timestamps are naive UTC.
 """
 
 from datetime import date
@@ -31,9 +32,8 @@ JOB_AD_MAX_BYTES = 65535
 # Enforced by the database CHECK constraint on JobApplication.status.
 STATUSES = ("Saved", "Applied", "Interview", "Offer", "Rejected", "Withdrawn")
 DEFAULT_STATUS = "Saved"
-# NOT enforced by the database, so this service is the only gatekeeper.
-# TODO: confirm the exact spelling against docs/database/database-design.md
-# and what tracker_data.py displays before the form is built.
+# Not enforced by the database, so this service is the only gatekeeper. The form's
+# dropdowns and the AI "Fill from ad" suggestions use these same values.
 OPPORTUNITY_TYPES = ("internship", "graduate job")
 WORK_TYPES = ("onsite", "hybrid", "remote")
 
@@ -91,7 +91,7 @@ def _clean_notes(notes):
     return notes
 
 
-# ---------- field cleaning (CAR-54) ----------
+# ---------- field cleaning for the Add / Edit application form ----------
 # Each helper records a fixed message in `errors` and returns None on a problem,
 # so one submission reports every problem at once.
 

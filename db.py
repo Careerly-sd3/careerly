@@ -1,4 +1,9 @@
-"""Lazy, context-scoped MySQL connections. Callers explicitly own commits."""
+"""Verified MySQL connections (TLS with certificate and hostname checks) and DatabaseError.
+
+create_verified_connection builds every connection, including the pooled ones the
+app uses through orm_db.py. get_db and the `flask db-check` command are only used
+by diagnostics (db_check.py, database/verify_schema.py); callers own their commits.
+"""
 
 import os
 from pathlib import Path

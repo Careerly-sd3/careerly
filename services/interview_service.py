@@ -1,8 +1,13 @@
-"""Owner-scoped ORM interview operations returning fully materialised dictionaries.
+"""Owner-scoped operations on Interview rows; every result is a plain dict.
 
-Public operations own explicit sessions; Tracker shares its read session through
-_list_interviews. Writes lock/recheck ownership and commit atomically. Legacy or
-nested ORM caller work is refused untouched. Naive UTC/Dublin rules are unchanged.
+- Add, read, edit and delete an interview, and save its notes alone (the inline
+  Notes panel on the Interviews page).
+- list_interviews: upcoming soonest first, then past newest first.
+- record_result: the "How did it go?" answer, which sets the application's status.
+
+Each public operation runs in its own transaction; the tracker borrows its read
+transaction through _list_interviews. Writes lock and recheck ownership. Times
+are naive UTC; services/interview_time.py converts to and from Europe/Dublin.
 """
 from datetime import datetime, timezone
 

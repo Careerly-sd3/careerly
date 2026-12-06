@@ -7,16 +7,20 @@ requires a private, non-empty `SECRET_KEY` plus the six `MYSQL_*` settings; no
 production fallback exists. `requirements.txt` is UTF-8 with unchanged dependency
 pins, including `tzdata` for Windows. Do not rerun migration 001.
 
-The existing Interview/JobApplication tables and verified `db.get_db()` connection
-are reused. Persisted Flask-Login identity supplies ownership; posted IDs never do.
+The existing Interview/JobApplication tables are used through SQLAlchemy
+(`services/interview_service.py`) over the verified connection pool. Persisted
+Flask-Login identity supplies ownership; posted IDs never do.
 
 | Route | Behaviour |
 | --- | --- |
 | `/applications/<application_id>/interviews/new` GET/POST | Owned parent, shared form, CSRF-protected creation |
 | `/interviews/<interview_id>/edit` GET/POST | Owned interview, prefill, immutable application, CSRF-protected update |
 | `/interviews/<interview_id>/delete` GET/POST | GET confirmation; Cancel returns unchanged; only CSRF POST deletes |
-| `/tracker` GET | Applications, per-application Add interview and unchanged practice/next-step logic |
-| `/interviews` GET | Authenticated dedicated owner-filtered listing, using the existing service and display transformation |
+| `/interviews/new` GET | "+ Add interview" on the Interviews page: choose the application, then open its add form |
+| `/interviews/<interview_id>/notes` POST | Inline notes save from the Interviews page (JSON answer) |
+| `/interviews/<interview_id>/result` POST | "How did it go?" answer; see [interview results](../starred-and-interview-results.md#how-did-it-go-popup) |
+| `/tracker` GET | Applications with a per-row Add interview, the next two upcoming interview cards and interview practice |
+| `/interviews` GET | Every interview of the logged-in user, with View notes, Prepare (AI insights), Edit and Delete |
 
 Missing/foreign resources return 404 with valid CSRF; invalid CSRF returns 400.
 Date/time are required; types are online/phone/technical/onsite; outcomes are
@@ -43,7 +47,8 @@ returns to `/interviews`. Destinations are fixed route URLs. The shared
 header preserves the account name and POST/CSRF Logout. Main's tracker.css and
 container queries provide phone cards and wider tables, with labelled actions,
 expandable notes and focusable scroll regions. Application filters affect only
-applications. No application CRUD, schema change or automatic status change is added.
+applications. Saving an interview never changes the application's status; only the
+"How did it go?" answer does. No schema change is involved.
 
 During account lookup outages, public home/login GETs remain renderable with an
 explicit notice; protected requests return a styled generic 503. The valid session
@@ -78,10 +83,8 @@ not been reported as rerun. CAR-67 remains open for remaining verification and t
 
 ## Repeatable manual checks
 
-1. From Tracker, use a persisted user and owned application. If none exists, obtain separate
-   approval for a clearly synthetic Company/JobApplication with required fields,
-   the persisted owner ID and UTC timestamps; retain IDs for cleanup. Application
-   creation is not implemented here. No records are inserted by local tests.
+1. Log in as a test user and, if needed, create an application with **+ Add Application**
+   on the Tracker. Use clearly synthetic data. No records are inserted by local tests.
 2. Create winter, summer and past interviews; expect `/interviews` after saving,
    then refresh and confirm persistence and
    Dublin time. Test blank/malformed fields, invalid choices, venue length and
@@ -107,8 +110,9 @@ not been reported as rerun. CAR-67 remains open for remaining verification and t
 
 ## Current integration verification
 
-The current suite passes 167 local tests, including outage/recovery, startup
-configuration, sanitised logging and practice-card regressions. `git diff --check`
+The local suite (`python -B -m unittest discover -s tests -q`) passes 291 tests,
+including outage/recovery, startup configuration, sanitised logging and
+practice-card regressions. `git diff --check`
 is part of the merge review. Requirements retain every dependency pin.
 
 Historical integration checks covered synthetic Tracker, create/edit and confirmation

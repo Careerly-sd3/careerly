@@ -1,8 +1,8 @@
-"""Persistent authentication through operation-scoped SQLAlchemy transactions.
+"""Registration, login and the Flask-Login user, stored in the User table.
 
-Reads roll back and close before subsequent writes. All operations refuse active
-legacy/ORM caller work without touching it. Routes receive the detached User
-adapter, never a mapped entity. No environment loading or schema creation.
+Each read or write runs in its own transaction (orm_db.operation_session).
+Routes get the plain User adapter below, never a mapped database object.
+Passwords are stored only as Werkzeug hashes.
 """
 import re
 
